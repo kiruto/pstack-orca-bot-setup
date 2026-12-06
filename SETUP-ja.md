@@ -15,7 +15,7 @@
 ## できること
 
 - **bot はひとつ、`poteto mode`。** pstack は bot 自身のフォルダに入ります。Claude Code、Codex、Gemini には何もインストールしません。
-- **worker は 3 段階。** セットアップ中に bot が low・med・high の各段階をどう設定するか聞きます：worker が使うエージェント、モデル、推論の強さです。既定は Claude `opus` で、段階ごとに `medium`・`high`・`xhigh`。ほかの選択肢は Terminal-Bench 4.1 と MacroscopeBench の結果から選んだ Codex と Gemini のモデルです。bot は `orca orchestration worker-start` で段階の設定どおりに worker を起動します。
+- **worker は 3 段階。** セットアップ中に bot が low・med・high の各段階をどう設定するか聞きます：worker が使うエージェント、モデル、推論の強さです。既定は Claude `opus` で、段階ごとに `medium`・`high`・`xhigh`。選択肢は `orca agent models` で検出した、お使いの Orca で起動できるモデルです。bot は `orca orchestration worker-start` で段階の設定どおりに worker を起動します。
 
 - **モデル設定ファイルが 3 つ。** `pstack/models-high.yaml`、`models-med.yaml`、`models-low.yaml` に、その予算で `/setup-pstack` が選ぶモデルと、書いたときの pstack のバージョンを記録します。
 
@@ -31,7 +31,7 @@ bot は英語版の全文どおりに、自分のホームに 3 つのファイ�
 
 - `pstack/install-pstack.sh`：pstack のインストール・更新スクリプト。cursor/plugins の `harness/pstack/claude-code` だけを clone し、衝突を確認（`skills/` に pstack と同名で前回入れていないフォルダがあれば何も変えずに終了コード 2）、前回の pstack スキルを消して新しいスキルを `skills/` に、`docs/` と `agents/` をホームにコピーし、`pstack/source.yaml`（バージョン、commit、スキル一覧）を書いて主要ファイルを確認します。
 - `pstack/UPDATE-SKILLS.md`：更新手順。ローカルと最新の pstack のバージョンを比べ、インストールしてよいか聞き、許可があればスクリプトを実行し、終了コードに応じて対応し、成功したら UPDATE-YAML.md に進みます。
-- `pstack/UPDATE-YAML.md`：`setup-pstack/SKILL.md` に従い、large・medium・small の予算で `pstack/models-high.yaml`、`models-med.yaml`、`models-low.yaml` を書きます。書く前に low・med・high の順に 3 問聞きます：「この段階をどう設定しますか？」各問 5 つの選択肢があり、最初が既定（Claude opus）、残りは Codex と Gemini の候補で、Terminal-Bench 4.1 と MacroscopeBench の数値を添えます。既存の yaml があれば現在の設定が最初に来ます。各ファイルに `pstack_version`、`pstack_commit`、`setup_pstack_defaults` と `orca_worker` を入れます。`~/.claude/rules/pstack-models.md` は書きません。
+- `pstack/UPDATE-YAML.md`：`setup-pstack/SKILL.md` に従い、large・medium・small の予算で `pstack/models-high.yaml`、`models-med.yaml`、`models-low.yaml` を書きます。書く前に low・med・high の順に 3 問聞きます：「この段階をどう設定しますか？」選択肢はお使いの Orca のモデル一覧から作ります：bot はまず `orca agent installed` と `orca agent models --agent <id>` で検出し（setup-pstack の手順 1）、検出したモデルに段階の推論の強さ（low は medium、med は high、high は xhigh。なければそれ以下の最大）を合わせます。最初が既定（Claude opus）で、検出されないモデルは出しません。既存の yaml があれば現在の設定が最初に来ます。各ファイルに `pstack_version`、`pstack_commit`、`setup_pstack_defaults` と `orca_worker` を入れます。`~/.claude/rules/pstack-models.md` は書きません。
 
 ### ステップ 2：pstack のインストール（質問あり）
 
@@ -56,7 +56,7 @@ bot はこのリポジトリの [`SOUL.md`](./SOUL.md) をダウンロードし�
 ## 既知の事項
 
 - Gemini の worker は Antigravity で動き、`orca orchestration` などのシェルコマンドで許可を求めることがあります。
-- お使いの Codex CLI が `gpt-6.2-sol` を知らない場合、worker は Codex の既定モデルで動きます。
+- 選択肢は `orca agent models` で検出したモデルだけなので、使えないモデルは選ばれません。
 
 ## クレジット
 

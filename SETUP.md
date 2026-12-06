@@ -15,7 +15,7 @@ To update pstack later, tell the bot to update pstack. It follows the update fil
 ## What you get
 
 - **One bot, `poteto mode`.** pstack lives in the bot's own folder. Nothing is installed in Claude Code, Codex or Gemini.
-- **Three worker tiers.** During setup the bot asks you how to set up each tier (low, med, high): which agent, model and effort its workers run on. The defaults are Claude `opus` at `medium`, `high` and `xhigh`; the other options are Codex and Gemini models picked from Terminal-Bench 4.1 and MacroscopeBench results. The bot starts each worker with `orca orchestration worker-start` and the tier's choice.
+- **Three worker tiers.** During setup the bot asks you how to set up each tier (low, med, high): which agent, model and effort its workers run on. The options are the models your own Orca can launch, read with `orca agent models`, at the tier's effort (`medium`, `high`, `xhigh`). The default is Claude `opus`. The bot starts each worker with `orca orchestration worker-start` and the tier's choice.
 
 - **Three model files.** `pstack/models-high.yaml`, `models-med.yaml` and `models-low.yaml` hold, for each tier, what `/setup-pstack` would choose at that budget, plus the version of pstack they were written for.
 
@@ -155,35 +155,29 @@ Run from the bot home. Read `skills/setup-pstack/SKILL.md` and `docs/harness/cla
 - Do not write `~/.claude/rules/pstack-models.md`. Write `pstack/models-<tier>.yaml` instead. Overwrite the whole file.
 - Write role values in the Claude Code form the adapter gives: `<model> <effort>`, such as `opus xhigh`. A Gemini panel seat becomes `inherit-parent`, as the adapter says.
 
-Ask three questions, one per tier, in this order: low, med, high. Each question is `How should the <tier> tier be set up?` with the options below. Option 1 is the default. When `pstack/models-<tier>.yaml` already exists, its current `orca_worker` becomes option 1, marked `(current)`, and the rest keep their order. The owner can also type another agent, model and effort.
+Then set up each tier's worker. Ask three questions, one per tier, in this order: low, med, high.
 
-The notes come from Terminal-Bench 4.1 (tbench.ai, agentic coding, the setting in brackets) and MacroscopeBench (macroscope.com/benchmark, code review F1 and cost per review), as of 2026-12-06.
+**1. Detect the model list of this environment.** This is setup-pstack step 1 for Orca workers. Run:
 
-**low**
+```bash
+orca agent installed
+orca agent models --agent <id> --json   # once for each installed agent id
+```
 
-1. claude `opus` `medium` (default). Review F1 70.1, $0.97.
-2. codex `gpt-6.2-sol` `medium`. Review F1 80.0, $0.36.
-3. gemini `gemini-4-neon` `medium`. Review F1 78.9, $1.03.
-4. codex `gpt-6.1-terra` `high`. Review F1 82.3, $0.57. Terminal-Bench 53.3 [max].
-5. gemini `gemini-4-hydrogen` `medium`. Review F1 73.7, $0.33.
+Each model in `result.models` has an `id` and the `efforts` it accepts. Keep:
 
-**med**
+- For `claude`: the aliases `opus`, `fable`, `sonnet`, `haiku` that are listed.
+- For any other agent: its own models. Drop orchestrator entries and models of another vendor (for example a `claude-*` model listed under `antigravity`).
 
-1. claude `opus` `high` (default). Review F1 73.1, $1.30.
-2. codex `gpt-6.2-sol` `high`. Review F1 81.7, $0.69. Terminal-Bench 61.5 [max].
-3. gemini `gemini-4-neon` `high`. Review F1 80.2, $2.85.
-4. codex `gpt-6.2-astra` `high`. Review F1 83.2, $2.17.
-5. gemini `gemini-4-hydrogen` `high`. Review F1 77.4, $1.09. Terminal-Bench 56.4 [high].
+If `orca agent models` fails or lists nothing for one agent, skip that agent. If no agent lists any model, ask the owner to paste the models they can use, as setup-pstack step 1 says. Never offer a model that is not in the detected list.
 
-**high**
+**2. Write the options.** The tier's target effort is setup-pstack's budget effort: `medium` for low, `high` for med, `xhigh` for high. For each kept model, use the target effort if its `efforts` has it. If not, use its highest effort below the target, as setup-pstack step 3(b) says. Never go above `xhigh`.
 
-1. claude `opus` `xhigh` (default). Terminal-Bench 65.8 [max]. Review F1 78.9, $3.51.
-2. codex `gpt-6.2-sol` `max`. Terminal-Bench 61.5 [max].
-3. gemini `gemini-4-neon` `xhigh`. Terminal-Bench 61.2 [xhigh].
-4. codex `gpt-6.2-astra` `xhigh`. Terminal-Bench 62.1 [max]. Review F1 83.2 [high].
-5. gemini `gemini-4-carbon` `high`. Terminal-Bench 64.5 [high].
+- Option 1 is the default: `claude opus <target effort> (default)`. When `pstack/models-<tier>.yaml` already exists, its current `orca_worker` is option 1 instead, marked `(current)`, and the default follows as option 2.
+- Then one option per other kept model, in the order the commands listed them, written as `<agent> <model id> <effort>`.
+- The owner can also type another agent, model and effort from the detected list.
 
-The Orca agent id for codex is `codex`, for claude `claude`, and for gemini `antigravity`. Write the answer into `orca_worker`.
+Ask it as `How should the <tier> tier be set up?`. Write the answer into `orca_worker`. The Orca agent id goes in `agent` (for example `antigravity` for Gemini models).
 
 Each file has this shape:
 
@@ -263,7 +257,7 @@ orca orchestration worker-start --item <n> --worktree new-child --repo <project>
   --task-title '<short title>' --spec-file <spec file>
 ```
 
-Take `<agent>`, `<model>` and `<effort>` from `orca_worker` in `<home>/pstack/models-<tier>.yaml`. For example, `orca_worker: { agent: codex, model: gpt-6.2-sol, effort: high }` gives `--agent codex --model gpt-6.2-sol --effort high`.
+Take `<agent>`, `<model>` and `<effort>` from `orca_worker` in `<home>/pstack/models-<tier>.yaml`. For example, `orca_worker: { agent: antigravity, model: gemini-4-neon, effort: high }` gives `--agent antigravity --model gemini-4-neon --effort high`.
 
 Use `--worktree <selector>` without `--repo` to continue in an existing workspace.
 
