@@ -58,17 +58,13 @@ bot は `<home>/skills/poteto-worker/SKILL.md` に worker の起動方法を書�
 - spec の 1 行目は必ず `Read <home>/skills/poteto-mode/worker.md before anything else.`。続けて pstack のパス、実行するスキル、その段階の yaml のパスを渡します。pstack のサブエージェント（`poteto-agent`、`comment-sicko`）は一般のサブエージェントにし、最初に `<home>/agents/<名前>.md` を読ませます。
 - `orca orchestration worker-start --agent ... --model ... --effort ...` で起動します。worker の CLI があるモデルを知らない場合は、その CLI の既定モデルで起動し直し、拒否されたモデルを伝えます。
 
-### ステップ 4：SOUL.md を書く
-
-要点：pstack は bot のホームにある。会話の始めと worker 起動前に、pstack が入っているか、古くないかを確認し、更新は許可を得てから行う。モデルは `setup-pstack/SKILL.md` に従い、yaml が合わなければ書き直す。コード作業はすべて worker に任せる。pstack の使い方の質問には bot が `poteto-help` を読んで自分で答える。禁止事項：自分でプロジェクトのコードを編集する、許可なく pstack をインストール・更新する、`~/.claude/rules/pstack-models.md` を書く、証拠なしに完了と言う。
-
-### ステップ 5：試運転（質問あり）
+### ステップ 4：試運転（質問あり）
 
 了承すると、bot は low 段階で Claude・Codex・Gemini の読み取り専用 worker を 1 つずつ起動し、`how` スキルで指定ファイルを説明させ、各 worker が先に `worker.md` とスキルを読んだことを確かめます。
 
-### ステップ 6：完了
+### ステップ 5：SOUL.md を置き換える（最後のステップ）
 
-bot は pstack のバージョンと commit、3 つの yaml、書いた `SOUL.md` と `skills/poteto-worker/SKILL.md`、依頼の例を 3 つ伝えます。
+bot はこのリポジトリの [`SOUL.md`](./SOUL.md) をダウンロードし、先に読んで `# poteto mode` で始まることを確かめてから、bot 作成時にできた `SOUL.md` を置き換えます。内容がおかしければ古いファイルを残して伝えます。最後に pstack のバージョンと commit、3 つの yaml、書いた `skills/poteto-worker/SKILL.md`、置き換えた `SOUL.md`、依頼の例を 3 つ伝えます。
 
 ## 既知の事項
 

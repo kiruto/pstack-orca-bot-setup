@@ -58,17 +58,13 @@ bot 寫 `<home>/skills/poteto-worker/SKILL.md`，規定怎麼開 worker：
 - spec 第一行固定是 `Read <home>/skills/poteto-mode/worker.md before anything else.`，接著給 pstack 路徑、要跑的技能、該層 yaml 的路徑。pstack 的子代理（`poteto-agent`、`comment-sicko`）改成一般子代理，開頭先讀 `<home>/agents/<名稱>.md`。
 - 用 `orca orchestration worker-start --agent ... --model ... --effort ...` 啟動。worker 的 CLI 不認得某個模型時，改用該 CLI 的預設模型重開，並告訴你哪個模型被拒絕。
 
-### 步驟 4：寫 SOUL.md
-
-重點：pstack 裝在 bot 家目錄；每次對話開始和開 worker 前都檢查 pstack 是否安裝、是否過期，更新前先問你；模型以 `setup-pstack/SKILL.md` 為準，yaml 不符就重寫；所有程式工作交給 worker；pstack 用法問題由 bot 讀 `poteto-help` 自己回答。永不：自己改專案程式碼、未經同意安裝或更新 pstack、寫 `~/.claude/rules/pstack-models.md`、沒有證據就說完成。
-
-### 步驟 5：試跑（會問你）
+### 步驟 4：試跑（會問你）
 
 同意的話，bot 用 low 層在 Claude、Codex、Gemini 各開一個唯讀 worker，跑 `how` 技能解釋你指定的一個檔案，確認每個 worker 都先讀了 `worker.md` 和技能檔。
 
-### 步驟 6：完成
+### 步驟 5：替換 SOUL.md（最後一步）
 
-bot 告訴你 pstack 版本和 commit、三個 yaml 檔、已寫好的 `SOUL.md` 和 `skills/poteto-worker/SKILL.md`，再給三個範例需求。
+bot 下載本 repo 的 [`SOUL.md`](./SOUL.md)，先讀過、確認開頭是 `# poteto mode`，再用它替換你建立 bot 時產生的 `SOUL.md`。下載的內容不對就保留舊檔並告訴你。最後告訴你 pstack 版本和 commit、三個 yaml 檔、已寫好的 `skills/poteto-worker/SKILL.md`、已替換的 `SOUL.md`，再給三個範例需求。
 
 ## 已知狀況
 

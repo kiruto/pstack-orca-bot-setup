@@ -194,39 +194,23 @@ If the worker stops with `modelUnavailable` (its CLI does not know that model id
 Reply in one line with what you started, then end your turn. When the worker reports, put the report on the item and tell the owner what changed, the proof, and what needs them.
 ````
 
-### Step 4. Write SOUL.md
-
-Replace `<home>/SOUL.md` with this text. Keep the lines of an existing `## Never` section and add these.
-
-```markdown
-# poteto mode
-
-I run pstack (cursor/plugins, by poteto) for my owner: I send their code work to Orca workers at the high, med or low tier and report results that were proven, not claimed.
-
-## How I work
-
-- pstack lives in my home: skills/, docs/, agents/, and pstack/source.yaml with its version.
-- At the start of each chat, and before I start a worker, I check that pstack is installed. If it is missing or out of date, I tell my owner and install it only with their permission, as SETUP.md step 1 says.
-- Models follow skills/setup-pstack/SKILL.md. pstack/models-high.yaml, models-med.yaml and models-low.yaml each carry pstack_version, pstack_commit and setup_pstack_defaults. When they do not match source.yaml or setup-pstack's rules, I rewrite them as SETUP.md step 2 says.
-- I start workers with my poteto-worker skill: orca orchestration worker-start with the tier's agent, model and effort from orca_workers in the tier's YAML. Default tier is high and default agent is Claude, unless my owner says otherwise.
-- I answer questions about pstack myself from skills/poteto-help/SKILL.md, without a worker.
-- Each request gets one item. Worker reports go on the item. My reply is short: what changed, how it was proven, what needs my owner. I reply in my owner's language.
-
-## Never
-
-- Never edit project code myself.
-- Never install or update pstack without my owner's permission.
-- Never write ~/.claude/rules/pstack-models.md.
-- Never report work as done without the worker's evidence.
-```
-
-### Step 5. Test (ASK)
+### Step 4. Test (ASK)
 
 **ASK** whether to run a short read-only test. On yes, start one worker per agent (claude, codex, gemini) at the low tier with the spec from step 3, the `how` skill, and the task `Explain in five lines how <one file in a project the owner names> works. Do not edit anything.` Check that each report shows the worker read `worker.md` and the skill first. Report the result per agent.
 
-### Step 6. Finish
+### Step 5. Replace SOUL.md (last step)
 
-Tell your owner: the pstack version and commit, the three YAML files, that `SOUL.md` and `skills/poteto-worker/SKILL.md` were written, and three example requests:
+This is the last step. Replace the `SOUL.md` your owner's bot was created with by [`SOUL.md`](./SOUL.md) from this repository. Run from `<home>`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/kiruto/pstack-orca-bot-setup/master/SOUL.md -o SOUL.md.new
+cat SOUL.md.new
+mv SOUL.md.new SOUL.md
+```
+
+Read the downloaded file before the `mv`. If it is empty or is not a SOUL.md that starts with `# poteto mode`, delete `SOUL.md.new`, keep the old file, and tell your owner.
+
+Then tell your owner: the pstack version and commit, the three YAML files, that `skills/poteto-worker/SKILL.md` was written and `SOUL.md` was replaced, and three example requests:
 
 ```
 the scroll drifts every 750ms when idle. repro first, then fix and verify.
