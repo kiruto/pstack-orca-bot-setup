@@ -15,7 +15,7 @@
 ## 你會得到
 
 - **一個 bot：`poteto mode`。** pstack 裝在 bot 自己的資料夾裡，不會裝進 Claude Code、Codex 或 Gemini。
-- **三個 worker 層級。** 初始化時 bot 會逐層問你 low、med、high 要怎麼設置：worker 跑在哪個 agent、哪個模型、多強的推理。預設是 Claude `opus`，三層分別是 `medium`、`high`、`xhigh`；選項是你這台 Orca 用 `orca agent models` 偵測到的模型。bot 用 `orca orchestration worker-start` 照該層的設定開 worker。
+- **三個 worker 層級。** 初始化時 bot 會逐層問你 low、med、high 要怎麼設置。選項 1 是 pstack 的 `setup-pstack` 給該層的預設；選項 2、3 是同樣推理強度的 Gemini `gemini-4-neon` 和 Codex `gpt-6.2-sol`；選項 4 讓你從 Orca 偵測到的模型裡自己選。bot 用 `orca orchestration worker-start` 照該層的設定開 worker。
 
 - **三個模型設定檔。** `pstack/models-high.yaml`、`models-med.yaml`、`models-low.yaml` 分別記錄 `/setup-pstack` 在該預算下會選的模型，以及寫入時對應的 pstack 版本。
 
@@ -31,7 +31,7 @@ bot 依英文版的完整內容，在自己家目錄寫出三個檔案。SOUL.md
 
 - `pstack/install-pstack.sh`：安裝和更新 pstack 的腳本。只 clone cursor/plugins 的 `harness/pstack/claude-code`，檢查衝突（`skills/` 裡有和 pstack 同名、但不是上次裝的資料夾就什麼都不改、結束碼 2），刪掉上次的 pstack 技能，複製新的技能到 `skills/`，`docs/`、`agents/` 放到家目錄，寫 `pstack/source.yaml`（版本、commit、技能清單），最後檢查關鍵檔案。
 - `pstack/UPDATE-SKILLS.md`：更新步驟。先比對本機和最新的 pstack 版本，問你要不要裝，同意才跑腳本，依結束碼處理，成功後接著跑 UPDATE-YAML.md。
-- `pstack/UPDATE-YAML.md`：照 `setup-pstack/SKILL.md` 用 large、medium、small 三種預算寫出 `pstack/models-high.yaml`、`models-med.yaml`、`models-low.yaml`。寫之前會問你三題，依序是 low、med、high：「這一層要怎麼設置？」選項來自你這台 Orca 的模型列表：bot 先用 `orca agent installed` 和 `orca agent models --agent <id>` 偵測（setup-pstack 第 1 步），再把偵測到的模型配上該層的推理強度（low medium、med high、high xhigh，沒有就退到不超過的最高強度）。第一個是預設（Claude opus），沒偵測到的模型不會列出。已有 yaml 時，現有設定排第一。每個檔帶 `pstack_version`、`pstack_commit`、`setup_pstack_defaults` 三個版本欄位和 `orca_worker`。不會寫 `~/.claude/rules/pstack-models.md`。
+- `pstack/UPDATE-YAML.md`：照 `setup-pstack/SKILL.md` 用 large、medium、small 三種預算寫出 `pstack/models-high.yaml`、`models-med.yaml`、`models-low.yaml`。寫之前依序問 low、med、high 三題：「這一層要怎麼設置？」四個選項都從預設推出：1. 預設，setup-pstack 給 `feature, refactoring` 的模型和強度（Claude）；2. Gemini `gemini-4-neon`，同強度；3. Codex `gpt-6.2-sol`，同強度，預設是 `xhigh` 時用 `max`；4. 自己選，列出 `orca agent models` 偵測到的模型，配上預設的強度（沒有就退到不超過的最高強度）。偵測不到的 Gemini 或 Codex 選項不列出。已有 yaml 時，符合現有設定的選項標 `(current)`。選了非 Claude 的層，roles 全寫 `inherit-parent`，因為 pstack 只有 Claude Code 版。每個檔帶 `pstack_version`、`pstack_commit`、`setup_pstack_defaults` 和 `orca_worker`。不會寫 `~/.claude/rules/pstack-models.md`。
 
 ### 步驟 2：安裝 pstack（會問你）
 
@@ -56,7 +56,7 @@ bot 下載本 repo 的 [`SOUL.md`](./SOUL.md)，先讀過、確認開頭是 `# p
 ## 已知狀況
 
 - Gemini worker 跑在 Antigravity，執行 `orca orchestration` 這類 shell 指令時可能要你按允許。
-- 選項只列 `orca agent models` 偵測到的模型，所以不會選到這台電腦用不了的模型。
+- Gemini 和 Codex 選項只在 `orca agent models` 偵測到時列出；選了它們的層，worker 的 subagent 用 worker 自己的模型（`inherit-parent`）。
 
 ## 致謝
 

@@ -15,7 +15,7 @@ To update pstack later, tell the bot to update pstack. It follows the update fil
 ## What you get
 
 - **One bot, `poteto mode`.** pstack lives in the bot's own folder. Nothing is installed in Claude Code, Codex or Gemini.
-- **Three worker tiers.** During setup the bot asks you how to set up each tier (low, med, high): which agent, model and effort its workers run on. The options are the models your own Orca can launch, read with `orca agent models`, at the tier's effort (`medium`, `high`, `xhigh`). The default is Claude `opus`. The bot starts each worker with `orca orchestration worker-start` and the tier's choice.
+- **Three worker tiers.** During setup the bot asks you how to set up each tier (low, med, high). Option 1 is the default that pstack's `setup-pstack` gives for that tier. Options 2 and 3 are Gemini `gemini-4-neon` and Codex `gpt-6.2-sol` at the same effort, and option 4 lets you pick any model your Orca detects. The bot starts each worker with `orca orchestration worker-start` and the tier's choice.
 
 - **Three model files.** `pstack/models-high.yaml`, `models-med.yaml` and `models-low.yaml` hold, for each tier, what `/setup-pstack` would choose at that budget, plus the version of pstack they were written for.
 
@@ -155,29 +155,25 @@ Run from the bot home. Read `skills/setup-pstack/SKILL.md` and `docs/harness/cla
 - Do not write `~/.claude/rules/pstack-models.md`. Write `pstack/models-<tier>.yaml` instead. Overwrite the whole file.
 - Write role values in the Claude Code form the adapter gives: `<model> <effort>`, such as `opus xhigh`. A Gemini panel seat becomes `inherit-parent`, as the adapter says.
 
-Then set up each tier's worker. Ask three questions, one per tier, in this order: low, med, high.
+Then set up each tier's worker. Ask three questions, one per tier, in this order: low, med, high. Each question is `How should the <tier> tier be set up?` with these four options. All of them come from the default in option 1.
 
-**1. Detect the model list of this environment.** This is setup-pstack step 1 for Orca workers. Run:
+1. **Default.** The model and effort setup-pstack gave the `feature, refactoring` role for this tier, on agent `claude`. For example `claude opus xhigh (default)`.
+2. **Gemini.** Agent `antigravity`, model `gemini-4-neon`, the default's effort.
+3. **Codex.** Agent `codex`, model `gpt-6.2-sol`, the default's effort. When the default's effort is `xhigh`, use `max`.
+4. **Choose a model.** Show the detected models below, each at the default's effort, and let the owner pick one.
+
+Detect the models with:
 
 ```bash
 orca agent installed
 orca agent models --agent <id> --json   # once for each installed agent id
 ```
 
-Each model in `result.models` has an `id` and the `efforts` it accepts. Keep:
+Each model in `result.models` has an `id` and the `efforts` it accepts. Skip an agent whose command fails or lists nothing. In option 4, drop orchestrator entries and models of another vendor (for example a `claude-*` model listed under `antigravity`). When a model does not accept the default's effort, use its highest effort below it, never above `xhigh`, as setup-pstack step 3(b) says. Leave out option 2 or 3 when `orca agent models` does not list that model or effort.
 
-- For `claude`: the aliases `opus`, `fable`, `sonnet`, `haiku` that are listed.
-- For any other agent: its own models. Drop orchestrator entries and models of another vendor (for example a `claude-*` model listed under `antigravity`).
+When `pstack/models-<tier>.yaml` already exists, mark the option that matches its `orca_worker` as `(current)`.
 
-If `orca agent models` fails or lists nothing for one agent, skip that agent. If no agent lists any model, ask the owner to paste the models they can use, as setup-pstack step 1 says. Never offer a model that is not in the detected list.
-
-**2. Write the options.** The tier's target effort is setup-pstack's budget effort: `medium` for low, `high` for med, `xhigh` for high. For each kept model, use the target effort if its `efforts` has it. If not, use its highest effort below the target, as setup-pstack step 3(b) says. Never go above `xhigh`.
-
-- Option 1 is the default: `claude opus <target effort> (default)`. When `pstack/models-<tier>.yaml` already exists, its current `orca_worker` is option 1 instead, marked `(current)`, and the default follows as option 2.
-- Then one option per other kept model, in the order the commands listed them, written as `<agent> <model id> <effort>`.
-- The owner can also type another agent, model and effort from the detected list.
-
-Ask it as `How should the <tier> tier be set up?`. Write the answer into `orca_worker`. The Orca agent id goes in `agent` (for example `antigravity` for Gemini models).
+Write the answer into `orca_worker`. When its agent is not `claude`, write every role in that tier's `roles` as `inherit-parent`: pstack has only a Claude Code build, so that worker cannot start Claude subagents.
 
 Each file has this shape:
 
