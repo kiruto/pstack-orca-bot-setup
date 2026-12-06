@@ -15,13 +15,7 @@
 ## 你會得到
 
 - **一個 bot：`poteto mode`。** pstack 裝在 bot 自己的資料夾裡，不會裝進 Claude Code、Codex 或 Gemini。
-- **三個 worker 層級。** bot 用 `orca orchestration worker-start` 開 worker，並套用該層的模型和推理強度：
-
-  | 層級 | setup-pstack 預算 | Claude | Codex | Gemini |
-  |---|---|---|---|---|
-  | high | `large` | `opus` xhigh | `gpt-6.2-sol` max | `gemini-4-neon` xhigh |
-  | med | `medium` | `opus` high | `gpt-6.2-sol` high | `gemini-4-neon` high |
-  | low | `small` | `opus` medium | `gpt-6.2-sol` medium | `gemini-4-neon` medium |
+- **三個 worker 層級。** 初始化時 bot 會逐層問你 low、med、high 要怎麼設置：worker 跑在哪個 agent、哪個模型、多強的推理。預設是 Claude `opus`，三層分別是 `medium`、`high`、`xhigh`；其他選項是依 Terminal-Bench 4.1 和 MacroscopeBench 的評測結果挑出的 Codex 和 Gemini 模型。bot 用 `orca orchestration worker-start` 照該層的設定開 worker。
 
 - **三個模型設定檔。** `pstack/models-high.yaml`、`models-med.yaml`、`models-low.yaml` 分別記錄 `/setup-pstack` 在該預算下會選的模型，以及寫入時對應的 pstack 版本。
 
@@ -37,7 +31,7 @@ bot 依英文版的完整內容，在自己家目錄寫出三個檔案。SOUL.md
 
 - `pstack/install-pstack.sh`：安裝和更新 pstack 的腳本。只 clone cursor/plugins 的 `harness/pstack/claude-code`，檢查衝突（`skills/` 裡有和 pstack 同名、但不是上次裝的資料夾就什麼都不改、結束碼 2），刪掉上次的 pstack 技能，複製新的技能到 `skills/`，`docs/`、`agents/` 放到家目錄，寫 `pstack/source.yaml`（版本、commit、技能清單），最後檢查關鍵檔案。
 - `pstack/UPDATE-SKILLS.md`：更新步驟。先比對本機和最新的 pstack 版本，問你要不要裝，同意才跑腳本，依結束碼處理，成功後接著跑 UPDATE-YAML.md。
-- `pstack/UPDATE-YAML.md`：照 `setup-pstack/SKILL.md` 用 large、medium、small 三種預算寫出 `pstack/models-high.yaml`、`models-med.yaml`、`models-low.yaml`。寫之前會問你：每個角色用哪個模型（照 setup-pstack 步驟 3(c)），以及每一層的 Claude、Codex、Gemini worker 各用哪個模型和推理強度（共九題）。每題第一個選項是預設值：已有 yaml 時用檔案裡的值，否則用表裡的值。每個檔帶 `pstack_version`、`pstack_commit`、`setup_pstack_defaults` 三個版本欄位和 `orca_workers`。不會寫 `~/.claude/rules/pstack-models.md`。
+- `pstack/UPDATE-YAML.md`：照 `setup-pstack/SKILL.md` 用 large、medium、small 三種預算寫出 `pstack/models-high.yaml`、`models-med.yaml`、`models-low.yaml`。寫之前會問你三題，依序是 low、med、high：「這一層要怎麼設置？」每題五個選項，第一個是預設（Claude opus），其餘是 Codex 和 Gemini 的候選，每個選項附 Terminal-Bench 4.1 和 MacroscopeBench 的分數。已有 yaml 時，現有設定排第一。每個檔帶 `pstack_version`、`pstack_commit`、`setup_pstack_defaults` 三個版本欄位和 `orca_worker`。不會寫 `~/.claude/rules/pstack-models.md`。
 
 ### 步驟 2：安裝 pstack（會問你）
 
@@ -49,11 +43,11 @@ bot 照 `pstack/UPDATE-SKILLS.md` 做，裝之前一定先問你。
 
 ### 步驟 4：寫 worker 技能
 
-bot 寫 `<home>/skills/poteto-worker/SKILL.md`：預設跑 `poteto-mode`、high 層、Claude；開 worker 前檢查 yaml，不符就照 UPDATE-YAML.md 重寫；spec 第一行固定讀 `worker.md`；用 `orca orchestration worker-start --agent ... --model ... --effort ...` 啟動，模型不被接受就改用 CLI 預設模型並告訴你。
+bot 寫 `<home>/skills/poteto-worker/SKILL.md`：預設跑 `poteto-mode`、high 層，agent 和模型取自該層 yaml 的 `orca_worker`；開 worker 前檢查 yaml，不符就照 UPDATE-YAML.md 重寫；spec 第一行固定讀 `worker.md`；用 `orca orchestration worker-start --agent ... --model ... --effort ...` 啟動，模型不被接受就改用 CLI 預設模型並告訴你。
 
 ### 步驟 5：試跑（會問你）
 
-同意的話，bot 用 low 層在 Claude、Codex、Gemini 各開一個唯讀 worker，確認每個 worker 都先讀了 `worker.md` 和技能檔。
+同意的話，bot 在 low、med、high 三層各開一個唯讀 worker，確認每個 worker 都先讀了 `worker.md` 和技能檔。
 
 ### 步驟 6：替換 SOUL.md（最後一步）
 

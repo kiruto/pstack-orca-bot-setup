@@ -15,13 +15,7 @@
 ## できること
 
 - **bot はひとつ、`poteto mode`。** pstack は bot 自身のフォルダに入ります。Claude Code、Codex、Gemini には何もインストールしません。
-- **worker は 3 段階。** bot は `orca orchestration worker-start` で、段階ごとのモデルと推論の強さを指定して worker を起動します：
-
-  | 段階 | setup-pstack の予算 | Claude | Codex | Gemini |
-  |---|---|---|---|---|
-  | high | `large` | `opus` xhigh | `gpt-6.2-sol` max | `gemini-4-neon` xhigh |
-  | med | `medium` | `opus` high | `gpt-6.2-sol` high | `gemini-4-neon` high |
-  | low | `small` | `opus` medium | `gpt-6.2-sol` medium | `gemini-4-neon` medium |
+- **worker は 3 段階。** セットアップ中に bot が low・med・high の各段階をどう設定するか聞きます：worker が使うエージェント、モデル、推論の強さです。既定は Claude `opus` で、段階ごとに `medium`・`high`・`xhigh`。ほかの選択肢は Terminal-Bench 4.1 と MacroscopeBench の結果から選んだ Codex と Gemini のモデルです。bot は `orca orchestration worker-start` で段階の設定どおりに worker を起動します。
 
 - **モデル設定ファイルが 3 つ。** `pstack/models-high.yaml`、`models-med.yaml`、`models-low.yaml` に、その予算で `/setup-pstack` が選ぶモデルと、書いたときの pstack のバージョンを記録します。
 
@@ -37,7 +31,7 @@ bot は英語版の全文どおりに、自分のホームに 3 つのファイ�
 
 - `pstack/install-pstack.sh`：pstack のインストール・更新スクリプト。cursor/plugins の `harness/pstack/claude-code` だけを clone し、衝突を確認（`skills/` に pstack と同名で前回入れていないフォルダがあれば何も変えずに終了コード 2）、前回の pstack スキルを消して新しいスキルを `skills/` に、`docs/` と `agents/` をホームにコピーし、`pstack/source.yaml`（バージョン、commit、スキル一覧）を書いて主要ファイルを確認します。
 - `pstack/UPDATE-SKILLS.md`：更新手順。ローカルと最新の pstack のバージョンを比べ、インストールしてよいか聞き、許可があればスクリプトを実行し、終了コードに応じて対応し、成功したら UPDATE-YAML.md に進みます。
-- `pstack/UPDATE-YAML.md`：`setup-pstack/SKILL.md` に従い、large・medium・small の予算で `pstack/models-high.yaml`、`models-med.yaml`、`models-low.yaml` を書きます。書く前に質問します：各役割のモデル（setup-pstack の手順 3(c)）と、各段階の Claude・Codex・Gemini worker のモデルと推論の強さ（全 9 問）。各質問の最初の選択肢が既定値です。既存の yaml があればその値、なければ表の値です。各ファイルに `pstack_version`、`pstack_commit`、`setup_pstack_defaults` と `orca_workers` を入れます。`~/.claude/rules/pstack-models.md` は書きません。
+- `pstack/UPDATE-YAML.md`：`setup-pstack/SKILL.md` に従い、large・medium・small の予算で `pstack/models-high.yaml`、`models-med.yaml`、`models-low.yaml` を書きます。書く前に low・med・high の順に 3 問聞きます：「この段階をどう設定しますか？」各問 5 つの選択肢があり、最初が既定（Claude opus）、残りは Codex と Gemini の候補で、Terminal-Bench 4.1 と MacroscopeBench の数値を添えます。既存の yaml があれば現在の設定が最初に来ます。各ファイルに `pstack_version`、`pstack_commit`、`setup_pstack_defaults` と `orca_worker` を入れます。`~/.claude/rules/pstack-models.md` は書きません。
 
 ### ステップ 2：pstack のインストール（質問あり）
 
@@ -49,11 +43,11 @@ bot は `pstack/UPDATE-SKILLS.md` に従います。インストール前に必�
 
 ### ステップ 4：worker スキルを書く
 
-bot は `<home>/skills/poteto-worker/SKILL.md` を書きます：既定は `poteto-mode`・high 段階・Claude。worker 起動前に yaml を確認し、合わなければ UPDATE-YAML.md で書き直す。spec の 1 行目は必ず `worker.md` を読む指示。`orca orchestration worker-start --agent ... --model ... --effort ...` で起動し、モデルが拒否されたら CLI の既定モデルで起動し直して伝える。
+bot は `<home>/skills/poteto-worker/SKILL.md` を書きます：既定は `poteto-mode`・high 段階。エージェントとモデルはその段階の yaml の `orca_worker` から取る。worker 起動前に yaml を確認し、合わなければ UPDATE-YAML.md で書き直す。spec の 1 行目は必ず `worker.md` を読む指示。`orca orchestration worker-start --agent ... --model ... --effort ...` で起動し、モデルが拒否されたら CLI の既定モデルで起動し直して伝える。
 
 ### ステップ 5：試運転（質問あり）
 
-了承すると、bot は low 段階で Claude・Codex・Gemini の読み取り専用 worker を 1 つずつ起動し、各 worker が先に `worker.md` とスキルを読んだことを確かめます。
+了承すると、bot は low・med・high の各段階で読み取り専用 worker を 1 つずつ起動し、各 worker が先に `worker.md` とスキルを読んだことを確かめます。
 
 ### ステップ 6：SOUL.md を置き換える（最後のステップ）
 

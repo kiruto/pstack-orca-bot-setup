@@ -15,13 +15,7 @@ To update pstack later, tell the bot to update pstack. It follows the update fil
 ## What you get
 
 - **One bot, `poteto mode`.** pstack lives in the bot's own folder. Nothing is installed in Claude Code, Codex or Gemini.
-- **Three worker tiers.** The bot starts each worker with `orca orchestration worker-start` and the tier's model and effort:
-
-  | Tier | setup-pstack budget | Claude | Codex | Gemini |
-  |---|---|---|---|---|
-  | high | `large` | `opus` xhigh | `gpt-6.2-sol` max | `gemini-4-neon` xhigh |
-  | med | `medium` | `opus` high | `gpt-6.2-sol` high | `gemini-4-neon` high |
-  | low | `small` | `opus` medium | `gpt-6.2-sol` medium | `gemini-4-neon` medium |
+- **Three worker tiers.** During setup the bot asks you how to set up each tier (low, med, high): which agent, model and effort its workers run on. The defaults are Claude `opus` at `medium`, `high` and `xhigh`; the other options are Codex and Gemini models picked from Terminal-Bench 4.1 and MacroscopeBench results. The bot starts each worker with `orca orchestration worker-start` and the tier's choice.
 
 - **Three model files.** `pstack/models-high.yaml`, `models-med.yaml` and `models-low.yaml` hold, for each tier, what `/setup-pstack` would choose at that budget, plus the version of pstack they were written for.
 
@@ -155,22 +149,41 @@ Orca links each `skills/<name>/SKILL.md` into the next chat, so updated skills t
 ````markdown
 # Update the pstack model YAML
 
-Run from the bot home. Read `skills/setup-pstack/SKILL.md` and `docs/harness/claude-code.md` in full. Do steps 1, 2, 3(b), 3(c), 4 and 5 of setup-pstack three times, once per tier, with these changes:
+Run from the bot home. Read `skills/setup-pstack/SKILL.md` and `docs/harness/claude-code.md` in full. Do steps 1, 2, 3(b), 4 and 5 of setup-pstack three times, once per tier, with these changes:
 
 - Do not ask for a budget. Use `large` for high, `medium` for med, `small` for low.
 - Do not write `~/.claude/rules/pstack-models.md`. Write `pstack/models-<tier>.yaml` instead. Overwrite the whole file.
 - Write role values in the Claude Code form the adapter gives: `<model> <effort>`, such as `opus xhigh`. A Gemini panel seat becomes `inherit-parent`, as the adapter says.
-- In step 3(c), ask the owner which model each role uses. Option 1 is the default: the value step 3(b) gives, or the role's value in the existing file when there is one.
 
-Then ask the owner which model each tier's workers use, one question per tier and agent (nine in all). Option 1 is the default: the value in the table below, or the value in the existing file when there is one. Offer these options, then let the owner type another:
+Ask three questions, one per tier, in this order: low, med, high. Each question is `How should the <tier> tier be set up?` with the options below. Option 1 is the default. When `pstack/models-<tier>.yaml` already exists, its current `orca_worker` becomes option 1, marked `(current)`, and the rest keep their order. The owner can also type another agent, model and effort.
 
-| agent | model options | effort options |
-|---|---|---|
-| claude | `opus`, `fable`, `sonnet`, `haiku` | `low`, `medium`, `high`, `xhigh`, `max` |
-| codex | `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-luna` | `low`, `medium`, `high`, `xhigh`, `max` |
-| gemini | `gemini-4-neon`, `gemini-4-carbon`, `gemini-4-hydrogen` | `low`, `medium`, `high`, `xhigh` |
+The notes come from Terminal-Bench 4.1 (tbench.ai, agentic coding, the setting in brackets) and MacroscopeBench (macroscope.com/benchmark, code review F1 and cost per review), as of 2026-12-06.
 
-Ask each as `<tier> <agent>: which model and effort?` with option 1 shown as `<model> <effort> (default)`. Write the answers into `orca_workers`.
+**low**
+
+1. claude `opus` `medium` (default). Review F1 70.1, $0.97.
+2. codex `gpt-6.2-sol` `medium`. Review F1 80.0, $0.36.
+3. gemini `gemini-4-neon` `medium`. Review F1 78.9, $1.03.
+4. codex `gpt-6.1-terra` `high`. Review F1 82.3, $0.57. Terminal-Bench 53.3 [max].
+5. gemini `gemini-4-hydrogen` `medium`. Review F1 73.7, $0.33.
+
+**med**
+
+1. claude `opus` `high` (default). Review F1 73.1, $1.30.
+2. codex `gpt-6.2-sol` `high`. Review F1 81.7, $0.69. Terminal-Bench 61.5 [max].
+3. gemini `gemini-4-neon` `high`. Review F1 80.2, $2.85.
+4. codex `gpt-6.2-astra` `high`. Review F1 83.2, $2.17.
+5. gemini `gemini-4-hydrogen` `high`. Review F1 77.4, $1.09. Terminal-Bench 56.4 [high].
+
+**high**
+
+1. claude `opus` `xhigh` (default). Terminal-Bench 65.8 [max]. Review F1 78.9, $3.51.
+2. codex `gpt-6.2-sol` `max`. Terminal-Bench 61.5 [max].
+3. gemini `gemini-4-neon` `xhigh`. Terminal-Bench 61.2 [xhigh].
+4. codex `gpt-6.2-astra` `xhigh`. Terminal-Bench 62.1 [max]. Review F1 83.2 [high].
+5. gemini `gemini-4-carbon` `high`. Terminal-Bench 64.5 [high].
+
+The Orca agent id for codex is `codex`, for claude `claude`, and for gemini `antigravity`. Write the answer into `orca_worker`.
 
 Each file has this shape:
 
@@ -182,22 +195,12 @@ setup_pstack_defaults: <N from the "# defaults: N" line setup-pstack writes>
 tier: high
 budget: large
 generated_at: <YYYY-MM-DD>
-orca_workers:
-  claude: { agent: claude, model: opus, effort: xhigh }
-  codex: { agent: codex, model: gpt-6.2-sol, effort: max }
-  gemini: { agent: antigravity, model: gemini-4-neon, effort: xhigh }
+orca_worker: { agent: claude, model: opus, effort: xhigh }
 roles:
   feature, refactoring: opus xhigh
   # one line per role from setup-pstack step 5; lists for panel roles
 ```
 
-Default `orca_workers` per tier:
-
-| tier | claude | codex | gemini |
-|---|---|---|---|
-| high | `opus` `xhigh` | `gpt-6.2-sol` `max` | `gemini-4-neon` `xhigh` |
-| med | `opus` `high` | `gpt-6.2-sol` `high` | `gemini-4-neon` `high` |
-| low | `opus` `medium` | `gpt-6.2-sol` `medium` | `gemini-4-neon` `medium` |
 ````
 
 ### Step 2. Install pstack (ASK)
@@ -226,7 +229,6 @@ Every code task goes to an Orca worker. Never edit project code yourself.
 
 - Skill: `poteto-mode` unless the owner names another pstack skill (`interrogate` for a review, `how`, `why`, `arena`, `swarm`, ...). Pass the owner's words verbatim; poteto-mode picks the playbook.
 - Tier: `high` unless the owner names `med` or `low`.
-- Agent: `claude` unless the owner names Codex or Gemini.
 
 ## 2. Check the model file
 
@@ -257,9 +259,11 @@ Add an item for the request, save the spec to a file, and run:
 
 ```bash
 orca orchestration worker-start --item <n> --worktree new-child --repo <project> \
-  --agent <orca_workers.<agent>.agent> --model <...model> --effort <...effort> \
+  --agent <agent> --model <model> --effort <effort> \
   --task-title '<short title>' --spec-file <spec file>
 ```
+
+Take `<agent>`, `<model>` and `<effort>` from `orca_worker` in `<home>/pstack/models-<tier>.yaml`. For example, `orca_worker: { agent: codex, model: gpt-6.2-sol, effort: high }` gives `--agent codex --model gpt-6.2-sol --effort high`.
 
 Use `--worktree <selector>` without `--repo` to continue in an existing workspace.
 
@@ -270,7 +274,7 @@ Reply in one line with what you started, then end your turn. When the worker rep
 
 ### Step 5. Test (ASK)
 
-**ASK** whether to run a short read-only test. On yes, start one worker per agent (claude, codex, gemini) at the low tier with the spec from step 4, the `how` skill, and the task `Explain in five lines how <one file in a project the owner names> works. Do not edit anything.` Check that each report shows the worker read `worker.md` and the skill first. Report the result per agent.
+**ASK** whether to run a short read-only test. On yes, start one worker per tier (low, med, high) with the spec from step 4, the `how` skill, and the task `Explain in five lines how <one file in a project the owner names> works. Do not edit anything.` Check that each report shows the worker read `worker.md` and the skill first. Report the result per tier.
 
 ### Step 6. Replace SOUL.md (last step)
 
