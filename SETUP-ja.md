@@ -57,7 +57,7 @@ bot は `<home>/skills/poteto-worker/SKILL.md` を書きます：既定は `pote
 
 ### ステップ 6：SOUL.md を置き換える（最後のステップ）
 
-bot はこのリポジトリの [`SOUL.md`](./SOUL.md) をダウンロードし、先に読んで `# poteto mode` で始まることを確かめてから、bot 作成時の `SOUL.md` を置き換えます。この SOUL.md が決めるのは 3 つだけです：各セッションの始めに `skills/poteto-mode/SKILL.md` を読んで従う。pstack の更新を頼まれたら `pstack/UPDATE-SKILLS.md` に従う。worker 起動前に yaml が合わなければ `pstack/UPDATE-YAML.md` で書き直す。
+bot はこのリポジトリの [`SOUL.md`](./SOUL.md) をダウンロードし、先に読んで `# poteto mode` で始まることを確かめてから、bot 作成時の `SOUL.md` を置き換えます。この SOUL.md が決めるのは 4 つだけです：各セッションの始めに `skills/poteto-mode/SKILL.md` を読んで従う。worker は必ず `skills/poteto-worker/SKILL.md` で起動する。pstack の更新を頼まれたら `pstack/UPDATE-SKILLS.md` に従う。worker 起動前に yaml が合わなければ `pstack/UPDATE-YAML.md` で書き直す。
 
 ## 既知の事項
 

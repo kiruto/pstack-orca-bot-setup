@@ -57,7 +57,7 @@ bot 寫 `<home>/skills/poteto-worker/SKILL.md`：預設跑 `poteto-mode`、high 
 
 ### 步驟 6：替換 SOUL.md（最後一步）
 
-bot 下載本 repo 的 [`SOUL.md`](./SOUL.md)，先讀過、確認開頭是 `# poteto mode`，再替換你建立 bot 時產生的 `SOUL.md`。這份 SOUL.md 只規定三件事：每個 session 開始先讀並遵循 `skills/poteto-mode/SKILL.md`；你要求更新 pstack 時照 `pstack/UPDATE-SKILLS.md` 做；開 worker 前 yaml 不符就照 `pstack/UPDATE-YAML.md` 重寫。
+bot 下載本 repo 的 [`SOUL.md`](./SOUL.md)，先讀過、確認開頭是 `# poteto mode`，再替換你建立 bot 時產生的 `SOUL.md`。這份 SOUL.md 只規定四件事：每個 session 開始先讀並遵循 `skills/poteto-mode/SKILL.md`；開 worker 一律照 `skills/poteto-worker/SKILL.md`；你要求更新 pstack 時照 `pstack/UPDATE-SKILLS.md` 做；開 worker 前 yaml 不符就照 `pstack/UPDATE-YAML.md` 重寫。
 
 ## 已知狀況
 
