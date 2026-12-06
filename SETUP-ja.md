@@ -10,7 +10,7 @@
 2. bot にこう伝えます：`Follow https://github.com/kiruto/pstack-orca-bot-setup/blob/master/SETUP.md to initialize.`
 3. bot の質問に答えます。pstack をインストールする前と、あなたの既存のものを変更する前には必ず確認されます。
 
-あとで更新するときは `Follow SETUP.md again` と伝えてください。どのステップも繰り返して安全です。
+あとで pstack を更新するときは、bot に更新を頼んでください。bot は自分のフォルダにある更新用ファイルに従います。
 
 ## できること
 
@@ -31,40 +31,33 @@
 
 bot が実際に従うのは英語版 [SETUP.md](./SETUP.md) の「Instructions for the bot」です。以下は bot が何をするかの要約です。ファイルに書く内容は英語のままにし、bot はあなたの言語で返事をします。`<home>` は bot のホームフォルダです。
 
-### ステップ 1：pstack のインストール（質問あり）
+### ステップ 1：更新用ファイルを書く
 
-コマンドはすべて bot のホームで実行します。正確なコマンドは英語版の Step 1 にあります。
+bot は英語版の全文どおりに、自分のホームに 3 つのファイルを書きます。SOUL.md はこれらのローカルファイルだけを参照し、外部リソースは参照しません：
 
-1. **確認**：`pstack/source.yaml` の `pstack_version` と、cursor/plugins の `harness/pstack/claude-code/plugin.json` にある最新バージョンを `curl` で取得し、`installed=... latest=...` を表示します。未インストールかバージョン違いのときだけ先へ進みます。
-2. **質問**：状況を伝え、「pstack <バージョン> を私のフォルダにインストールしますか？」と聞きます。許可がなければ止まります。
-3. **インストールスクリプトをダウンロードし、先に読む**：[`scripts/install-pstack.sh`](./scripts/install-pstack.sh)。スクリプトの内容：
-   - 今のフォルダに `SOUL.md` があるか確認（bot のホームか確認）
-   - cursor/plugins の `harness/pstack/claude-code` だけを clone
-   - 衝突チェック：`skills/` に pstack と同名で前回のインストールにないフォルダがあれば、何も変えずに終了コード 2
-   - 前回の pstack スキルを消し、新しいスキルを `skills/` に、`docs/` と `agents/` をホームにコピー
-   - `pstack/source.yaml`（バージョン、commit、スキル一覧）を書き、主要ファイルがあるか確認
-4. **実行して終了コードを見る**：0 成功、1 ホームにいない、2 衝突あり（該当フォルダを `backup-<日付>/` に移してよいか聞いてから再実行）、3 ファイル不足（報告して停止）。
+- `pstack/install-pstack.sh`：pstack のインストール・更新スクリプト。cursor/plugins の `harness/pstack/claude-code` だけを clone し、衝突を確認（`skills/` に pstack と同名で前回入れていないフォルダがあれば何も変えずに終了コード 2）、前回の pstack スキルを消して新しいスキルを `skills/` に、`docs/` と `agents/` をホームにコピーし、`pstack/source.yaml`（バージョン、commit、スキル一覧）を書いて主要ファイルを確認します。
+- `pstack/UPDATE-SKILLS.md`：更新手順。ローカルと最新の pstack のバージョンを比べ、インストールしてよいか聞き、許可があればスクリプトを実行し、終了コードに応じて対応し、成功したら UPDATE-YAML.md に進みます。
+- `pstack/UPDATE-YAML.md`：`setup-pstack/SKILL.md` に従い、large・medium・small の予算で `pstack/models-high.yaml`、`models-med.yaml`、`models-low.yaml` を書きます。各ファイルに `pstack_version`、`pstack_commit`、`setup_pstack_defaults` と `orca_workers` を入れます。`~/.claude/rules/pstack-models.md` は書きません。
 
-### ステップ 2：モデル設定ファイルを 3 つ書く
+### ステップ 2：pstack のインストール（質問あり）
 
-bot は `setup-pstack/SKILL.md` と Claude Code 対応表に従い、large・medium・small の予算で 1 回ずつ実行して `<home>/pstack/models-<段階>.yaml` を書きます。`~/.claude/rules/pstack-models.md` は書きません。各ファイルには `pstack_version`、`pstack_commit`、`setup_pstack_defaults` の 3 つのバージョン欄と、`orca_workers`（その段階で Claude・Codex・Gemini に使うエージェント、モデル、推論の強さ）を入れます。
+bot は `pstack/UPDATE-SKILLS.md` に従います。インストール前に必ず確認します。
 
-### ステップ 3：worker スキルを書く
+### ステップ 3：モデル設定ファイルを書く
 
-bot は `<home>/skills/poteto-worker/SKILL.md` に worker の起動方法を書きます：
+3 つの yaml がそろっていなければ、bot は `pstack/UPDATE-YAML.md` に従って書きます。
 
-- 既定は `poteto-mode`。ほかのスキルを指名されたらそれを使います。既定は high 段階・Claude で、med・low や Codex・Gemini を指定できます。
-- 起動前にその段階の yaml のバージョンを確認し、合わない、または setup-pstack の規則に反していれば先に書き直します。
-- spec の 1 行目は必ず `Read <home>/skills/poteto-mode/worker.md before anything else.`。続けて pstack のパス、実行するスキル、その段階の yaml のパスを渡します。pstack のサブエージェント（`poteto-agent`、`comment-sicko`）は一般のサブエージェントにし、最初に `<home>/agents/<名前>.md` を読ませます。
-- `orca orchestration worker-start --agent ... --model ... --effort ...` で起動します。worker の CLI があるモデルを知らない場合は、その CLI の既定モデルで起動し直し、拒否されたモデルを伝えます。
+### ステップ 4：worker スキルを書く
 
-### ステップ 4：試運転（質問あり）
+bot は `<home>/skills/poteto-worker/SKILL.md` を書きます：既定は `poteto-mode`・high 段階・Claude。worker 起動前に yaml を確認し、合わなければ UPDATE-YAML.md で書き直す。spec の 1 行目は必ず `worker.md` を読む指示。`orca orchestration worker-start --agent ... --model ... --effort ...` で起動し、モデルが拒否されたら CLI の既定モデルで起動し直して伝える。
 
-了承すると、bot は low 段階で Claude・Codex・Gemini の読み取り専用 worker を 1 つずつ起動し、`how` スキルで指定ファイルを説明させ、各 worker が先に `worker.md` とスキルを読んだことを確かめます。
+### ステップ 5：試運転（質問あり）
 
-### ステップ 5：SOUL.md を置き換える（最後のステップ）
+了承すると、bot は low 段階で Claude・Codex・Gemini の読み取り専用 worker を 1 つずつ起動し、各 worker が先に `worker.md` とスキルを読んだことを確かめます。
 
-bot はこのリポジトリの [`SOUL.md`](./SOUL.md) をダウンロードし、先に読んで `# poteto mode` で始まることを確かめてから、bot 作成時にできた `SOUL.md` を置き換えます。内容がおかしければ古いファイルを残して伝えます。最後に pstack のバージョンと commit、3 つの yaml、書いた `skills/poteto-worker/SKILL.md`、置き換えた `SOUL.md`、依頼の例を 3 つ伝えます。
+### ステップ 6：SOUL.md を置き換える（最後のステップ）
+
+bot はこのリポジトリの [`SOUL.md`](./SOUL.md) をダウンロードし、先に読んで `# poteto mode` で始まることを確かめてから、bot 作成時の `SOUL.md` を置き換えます。この SOUL.md が決めるのは 3 つだけです：各セッションの始めに `skills/poteto-mode/SKILL.md` を読んで従う。pstack の更新を頼まれたら `pstack/UPDATE-SKILLS.md` に従う。worker 起動前に yaml が合わなければ `pstack/UPDATE-YAML.md` で書き直す。
 
 ## 既知の事項
 

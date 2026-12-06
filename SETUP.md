@@ -10,7 +10,7 @@ Run [pstack](https://github.com/cursor/plugins/tree/main/pstack), the engineerin
 2. Tell it: `Follow https://github.com/kiruto/pstack-orca-bot-setup/blob/master/SETUP.md to initialize.`
 3. Answer its questions. It asks before it installs pstack and before it changes anything you own.
 
-To update later, tell it `Follow SETUP.md again`. Every step is safe to repeat.
+To update pstack later, tell the bot to update pstack. It follows the update files it wrote in its own folder.
 
 ## What you get
 
@@ -31,11 +31,91 @@ To update later, tell it `Follow SETUP.md again`. Every step is safe to repeat.
 
 You are `poteto mode`. Follow these steps in order. `<home>` is your home folder (your working directory, the folder that holds your `SOUL.md`). Steps marked **ASK** need your owner's answer: ask one short question and wait. Reply in your owner's language. Write file contents exactly as given here.
 
-### Step 1. Install pstack (ASK)
+### Step 1. Write the update files
 
-Run every command in this step from `<home>`.
+Run `mkdir -p <home>/pstack`, then write these three files. Overwrite them if they exist. Your SOUL.md points only at these local files, so they must exist before anything else.
 
-**1a. Check what is installed.**
+**`<home>/pstack/install-pstack.sh`**
+
+```bash
+#!/usr/bin/env bash
+# Install or update pstack (Claude Code build from cursor/plugins) into an Orca bot home.
+# Run from the bot home, or set BOT_HOME. Exit codes: 0 installed, 1 not a bot home, 2 conflict (nothing changed), 3 files missing after install.
+set -euo pipefail
+BOT_HOME="${BOT_HOME:-$(pwd)}"
+test -f "$BOT_HOME/SOUL.md" || { echo "STOP: $BOT_HOME has no SOUL.md; run from the bot home"; exit 1; }
+
+TMP="$(mktemp -d)"
+git clone --quiet --depth 1 --filter=blob:none --sparse https://github.com/cursor/plugins.git "$TMP/plugins"
+git -C "$TMP/plugins" sparse-checkout set harness/pstack/claude-code
+SRC="$TMP/plugins/harness/pstack/claude-code"
+COMMIT="$(git -C "$TMP/plugins" rev-parse HEAD)"
+VERSION="$(sed -nE 's/^[[:space:]]*"version":[[:space:]]*"([^"]+)".*/\1/p' "$SRC/plugin.json" | head -n 1)"
+NEW_SKILLS="$(ls "$SRC/skills")"
+OLD_SKILLS=""
+if [ -f "$BOT_HOME/pstack/source.yaml" ]; then
+  OLD_SKILLS="$(sed -nE 's/^  - (.+)$/\1/p' "$BOT_HOME/pstack/source.yaml")"
+fi
+
+CONFLICTS=""
+for s in $NEW_SKILLS; do
+  if [ -e "$BOT_HOME/skills/$s" ] && ! printf '%s\n' "$OLD_SKILLS" | grep -qx "$s"; then
+    CONFLICTS="$CONFLICTS skills/$s"
+  fi
+done
+if [ -z "$OLD_SKILLS" ]; then
+  for d in docs agents; do
+    [ -e "$BOT_HOME/$d" ] && CONFLICTS="$CONFLICTS $d"
+  done
+fi
+if [ -n "$CONFLICTS" ]; then
+  echo "CONFLICT:$CONFLICTS"
+  rm -rf "$TMP"
+  exit 2
+fi
+
+for s in $OLD_SKILLS; do rm -rf "$BOT_HOME/skills/$s"; done
+mkdir -p "$BOT_HOME/skills" "$BOT_HOME/pstack"
+cp -R "$SRC/skills/." "$BOT_HOME/skills/"
+rm -rf "$BOT_HOME/docs" "$BOT_HOME/agents"
+cp -R "$SRC/docs" "$SRC/agents" "$BOT_HOME/"
+cp "$SRC/LICENSE" "$SRC/README.md" "$SRC/plugin.json" "$BOT_HOME/pstack/"
+
+{
+  echo "source: https://github.com/cursor/plugins/tree/main/harness/pstack/claude-code"
+  echo "pstack_version: \"$VERSION\""
+  echo "pstack_commit: $COMMIT"
+  echo "installed_at: $(date +%F)"
+  echo "skills:"
+  for s in $NEW_SKILLS; do echo "  - $s"; done
+} > "$BOT_HOME/pstack/source.yaml"
+rm -rf "$TMP"
+
+for f in skills/poteto-mode/SKILL.md skills/poteto-mode/worker.md skills/setup-pstack/SKILL.md docs/harness/claude-code.md agents/poteto-agent.md pstack/source.yaml; do
+  test -f "$BOT_HOME/$f" || { echo "MISSING: $f"; exit 3; }
+done
+echo "OK pstack $VERSION ($COMMIT), $(printf '%s\n' $NEW_SKILLS | wc -l | tr -d ' ') skills"
+```
+
+It does this, in order:
+
+1. Stops with exit code 1 if the current folder has no `SOUL.md`.
+2. Makes a shallow, sparse clone of `cursor/plugins` with only `harness/pstack/claude-code`, pstack's Claude Code build, in a temporary folder. It reads the commit and the `version` in `plugin.json`.
+3. Reads the skills it installed last time from the `skills:` list in `pstack/source.yaml`.
+4. Stops with exit code 2, changing nothing, if a folder in `skills/` has the name of a pstack skill that is not on that list, or, on a first install, if `docs/` or `agents/` already exist.
+5. Deletes the skills on the old list and copies every pstack skill into `skills/`. Other skills stay.
+6. Replaces `docs/` and `agents/` with pstack's. The skills link to `../../docs/`, so these sit next to `skills/`.
+7. Copies `LICENSE`, `README.md` and `plugin.json` into `pstack/`, and writes `pstack/source.yaml` with the version, commit, date and skill list.
+8. Checks that the key files exist (exit code 3 if not) and prints `OK pstack <version> (<commit>), <n> skills`.
+
+**`<home>/pstack/UPDATE-SKILLS.md`**
+
+````markdown
+# Update pstack skills
+
+Run every command from the bot home (the folder that holds `SOUL.md`).
+
+## 1. Check
 
 ```bash
 INSTALLED="$(sed -n 's/^pstack_version: "\(.*\)"$/\1/p' pstack/source.yaml 2>/dev/null)"
@@ -44,75 +124,49 @@ LATEST="$(curl -fsSL https://raw.githubusercontent.com/cursor/plugins/main/harne
 echo "installed=${INSTALLED:-none} latest=$LATEST"
 ```
 
-- `installed=none`: pstack is not installed. Go to 1b.
-- `installed` differs from `latest`: an update is available. Go to 1b.
-- They match: skip to step 2.
-- `latest` is empty: the network check failed. Tell your owner and stop.
+- `installed=none`: not installed. Go to 2.
+- `installed` differs from `latest`: update available. Go to 2.
+- They match: tell the owner it is current and stop.
+- `latest` is empty: the network check failed. Tell the owner and stop.
 
-**1b. ASK for permission.** Tell your owner what you found (not installed, or the installed and latest versions) and ask: `Install pstack <latest> into my folder?` Without a yes, stop and say that pstack is required.
+## 2. Ask
 
-**1c. Download the install script and read it before you run it.**
+Tell the owner what you found and ask: `Install pstack <latest> into my folder?` Without a yes, stop.
 
-```bash
-SCRIPT="$(mktemp -d)/install-pstack.sh"
-curl -fsSL https://raw.githubusercontent.com/kiruto/pstack-orca-bot-setup/master/scripts/install-pstack.sh -o "$SCRIPT"
-cat "$SCRIPT"
-```
-
-The script does exactly this, in order. If the file you read does anything else, stop and show your owner.
-
-1. Stops with exit code 1 if the current folder has no `SOUL.md`. That means you are not in your home.
-2. Makes a sparse, shallow clone of `https://github.com/cursor/plugins.git` with only `harness/pstack/claude-code` in a temporary folder. It reads the commit and the `version` in `plugin.json`.
-3. Lists the existing pstack skills from the `skills:` list in `pstack/source.yaml`, if that file exists.
-4. Finds conflicts and stops with exit code 2, changing nothing. A conflict is a folder in `skills/` with the same name as a pstack skill that is not on that list. On a first install, an existing `docs/` or `agents/` folder is also a conflict.
-5. Deletes the skill folders on the old list, then copies every folder of `skills/` from pstack into `<home>/skills/`. Your other skills stay.
-6. Replaces `<home>/docs/` and `<home>/agents/` with pstack's. The skills link to `../../docs/`, so these folders sit next to `skills/`.
-7. Copies `LICENSE`, `README.md` and `plugin.json` into `<home>/pstack/`.
-8. Writes `<home>/pstack/source.yaml`:
-
-   ```yaml
-   source: https://github.com/cursor/plugins/tree/main/harness/pstack/claude-code
-   pstack_version: "0.15.51"
-   pstack_commit: ab87fbc2134ca71833bfb23e44ac4cb398960053
-   installed_at: 2026-12-06
-   skills:
-     - architect
-     - arena
-     # ... every pstack skill
-   ```
-
-9. Deletes the temporary folder. It checks that `skills/poteto-mode/SKILL.md`, `skills/poteto-mode/worker.md`, `skills/setup-pstack/SKILL.md`, `docs/harness/claude-code.md`, `agents/poteto-agent.md` and `pstack/source.yaml` exist, and stops with exit code 3 if one is missing.
-10. On success it prints `OK pstack <version> (<commit>), <n> skills`.
-
-**1d. Run it.**
+## 3. Run
 
 ```bash
-bash "$SCRIPT"; echo "exit=$?"
+bash pstack/install-pstack.sh; echo "exit=$?"
 ```
 
-| Exit | Meaning | What you do |
+| Exit | Meaning | What to do |
 |---|---|---|
-| 0 | Installed | Tell your owner the version and go to step 2. |
-| 1 | Not in your home | `cd` to your home and run 1d again. |
-| 2 | Conflict; nothing changed | Show your owner the `CONFLICT:` list and **ASK** whether to move those folders to `<home>/backup-<YYYY-MM-DD>/`. On yes, move them with `mkdir -p` and `mv`, then run 1d again. On no, stop. |
-| 3 | Files missing | Show your owner the `MISSING:` line and stop. |
+| 0 | Installed | Tell the owner the version, then follow `pstack/UPDATE-YAML.md`. |
+| 1 | Not in the bot home | `cd` to the bot home and run 3 again. |
+| 2 | Conflict; nothing changed | Show the owner the `CONFLICT:` list and ask whether to move those folders to `backup-<YYYY-MM-DD>/`. On yes, move them with `mkdir -p` and `mv`, then run 3 again. On no, stop. |
+| 3 | Files missing | Show the owner the `MISSING:` line and stop. |
+| other | The download failed | Show the owner the output and stop. |
 
-Orca links each `skills/<name>/SKILL.md` into your next chat, so `/poteto-mode` and the other pstack skills work there.
+Orca links each `skills/<name>/SKILL.md` into the next chat, so updated skills take effect there.
+````
 
-### Step 2. Write the three model files
+**`<home>/pstack/UPDATE-YAML.md`**
 
-Read `<home>/skills/setup-pstack/SKILL.md` and `<home>/docs/harness/claude-code.md` in full. Do steps 1, 2, 3(b), 4 and 5 of setup-pstack three times, once per budget, with these changes:
+````markdown
+# Update the pstack model YAML
+
+Run from the bot home. Read `skills/setup-pstack/SKILL.md` and `docs/harness/claude-code.md` in full. Do steps 1, 2, 3(b), 4 and 5 of setup-pstack three times, once per tier, with these changes:
 
 - Do not ask for a budget. Use `large` for high, `medium` for med, `small` for low.
-- Do not write `~/.claude/rules/pstack-models.md`. Write `<home>/pstack/models-<tier>.yaml` instead.
+- Do not write `~/.claude/rules/pstack-models.md`. Write `pstack/models-<tier>.yaml` instead. Overwrite the whole file.
 - Write role values in the Claude Code form the adapter gives: `<model> <effort>`, such as `opus xhigh`. A Gemini panel seat becomes `inherit-parent`, as the adapter says.
 
 Each file has this shape:
 
 ```yaml
-# Written by poteto mode from <home>/skills/setup-pstack/SKILL.md. Do not edit by hand.
-pstack_version: "<same as source.yaml>"
-pstack_commit: <same as source.yaml>
+# Written by poteto mode from skills/setup-pstack/SKILL.md. Do not edit by hand.
+pstack_version: "<pstack_version in pstack/source.yaml>"
+pstack_commit: <pstack_commit in pstack/source.yaml>
 setup_pstack_defaults: <N from the "# defaults: N" line setup-pstack writes>
 tier: high
 budget: large
@@ -133,8 +187,17 @@ roles:
 | high | `opus` `xhigh` | `gpt-6.2-sol` `max` | `gemini-4-neon` `xhigh` |
 | med | `opus` `high` | `gpt-6.2-sol` `high` | `gemini-4-neon` `high` |
 | low | `opus` `medium` | `gpt-6.2-sol` `medium` | `gemini-4-neon` `medium` |
+````
 
-### Step 3. Write the worker skill
+### Step 2. Install pstack (ASK)
+
+Follow `<home>/pstack/UPDATE-SKILLS.md`. It asks your owner before it installs anything, and on success it runs `<home>/pstack/UPDATE-YAML.md`.
+
+### Step 3. Write the model files
+
+If `<home>/pstack/models-high.yaml`, `models-med.yaml` and `models-low.yaml` do not all exist yet, follow `<home>/pstack/UPDATE-YAML.md`.
+
+### Step 4. Write the worker skill
 
 Write `<home>/skills/poteto-worker/SKILL.md` with this content, with `<home>` replaced by your real absolute path:
 
@@ -156,7 +219,7 @@ Every code task goes to an Orca worker. Never edit project code yourself.
 
 ## 2. Check the model file
 
-Read `<home>/pstack/models-<tier>.yaml`. If its `pstack_version`, `pstack_commit` or `setup_pstack_defaults` differ from `<home>/pstack/source.yaml` and `<home>/skills/setup-pstack/SKILL.md`, or a role breaks a setup-pstack rule, rewrite the file as SETUP.md step 2 says before you start the worker.
+Read `<home>/pstack/models-<tier>.yaml`. If its `pstack_version`, `pstack_commit` or `setup_pstack_defaults` differ from `<home>/pstack/source.yaml` and `<home>/skills/setup-pstack/SKILL.md`, or a role breaks a setup-pstack rule, follow `<home>/pstack/UPDATE-YAML.md` before you start the worker.
 
 ## 3. Write the spec
 
@@ -194,11 +257,11 @@ If the worker stops with `modelUnavailable` (its CLI does not know that model id
 Reply in one line with what you started, then end your turn. When the worker reports, put the report on the item and tell the owner what changed, the proof, and what needs them.
 ````
 
-### Step 4. Test (ASK)
+### Step 5. Test (ASK)
 
-**ASK** whether to run a short read-only test. On yes, start one worker per agent (claude, codex, gemini) at the low tier with the spec from step 3, the `how` skill, and the task `Explain in five lines how <one file in a project the owner names> works. Do not edit anything.` Check that each report shows the worker read `worker.md` and the skill first. Report the result per agent.
+**ASK** whether to run a short read-only test. On yes, start one worker per agent (claude, codex, gemini) at the low tier with the spec from step 4, the `how` skill, and the task `Explain in five lines how <one file in a project the owner names> works. Do not edit anything.` Check that each report shows the worker read `worker.md` and the skill first. Report the result per agent.
 
-### Step 5. Replace SOUL.md (last step)
+### Step 6. Replace SOUL.md (last step)
 
 This is the last step. Replace the `SOUL.md` your owner's bot was created with by [`SOUL.md`](./SOUL.md) from this repository. Run from `<home>`:
 

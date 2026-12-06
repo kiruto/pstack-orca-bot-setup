@@ -10,7 +10,7 @@
 2. 對它說：`Follow https://github.com/kiruto/pstack-orca-bot-setup/blob/master/SETUP.md to initialize.`
 3. 回答它的提問。安裝 pstack 之前、以及要改動你原有的東西之前，它都會先問你。
 
-之後要更新，對它說 `Follow SETUP.md again`。每一步都可以安全重跑。
+之後要更新 pstack，直接叫 bot 更新。它會照自己資料夾裡的更新檔案做。
 
 ## 你會得到
 
@@ -31,40 +31,33 @@
 
 bot 實際執行的是英文版 [SETUP.md](./SETUP.md) 的「Instructions for the bot」。以下是對照摘要，讓你知道它會做什麼。寫入檔案的內容一律維持英文，bot 會用你的語言回覆你。`<home>` 是 bot 的家目錄。
 
-### 步驟 1：安裝 pstack（會問你）
+### 步驟 1：寫出更新用的檔案
 
-全部指令都在 bot 家目錄執行，完整指令見英文版 Step 1。
+bot 依英文版的完整內容，在自己家目錄寫出三個檔案。SOUL.md 只指向這些本機檔案，不引用任何外部資源：
 
-1. **檢查**：讀 `pstack/source.yaml` 的 `pstack_version`，再用 `curl` 取 cursor/plugins 上 `harness/pstack/claude-code/plugin.json` 的最新版本，印出 `installed=... latest=...`。沒裝或版本不同才往下走。
-2. **問你**：告訴你目前狀況，問「要把 pstack <版本> 裝進我的資料夾嗎？」，你不同意就停。
-3. **下載並先讀過安裝腳本**：[`scripts/install-pstack.sh`](./scripts/install-pstack.sh)。腳本做的事：
-   - 確認目前資料夾有 `SOUL.md`（確認在 bot 家目錄）
-   - 只 clone cursor/plugins 的 `harness/pstack/claude-code`
-   - 檢查衝突：`skills/` 裡有和 pstack 同名、但不是上次裝的資料夾，就什麼都不改、結束碼 2
-   - 刪掉上次裝的 pstack 技能，複製新的技能到 `skills/`，`docs/`、`agents/` 放到家目錄
-   - 寫 `pstack/source.yaml`（版本、commit、技能清單），檢查關鍵檔案都在
-4. **執行並看結束碼**：0 成功；1 不在家目錄；2 有衝突，問你要不要把衝突的資料夾移到 `backup-<日期>/` 再重跑；3 有檔案缺漏，回報後停止。
+- `pstack/install-pstack.sh`：安裝和更新 pstack 的腳本。只 clone cursor/plugins 的 `harness/pstack/claude-code`，檢查衝突（`skills/` 裡有和 pstack 同名、但不是上次裝的資料夾就什麼都不改、結束碼 2），刪掉上次的 pstack 技能，複製新的技能到 `skills/`，`docs/`、`agents/` 放到家目錄，寫 `pstack/source.yaml`（版本、commit、技能清單），最後檢查關鍵檔案。
+- `pstack/UPDATE-SKILLS.md`：更新步驟。先比對本機和最新的 pstack 版本，問你要不要裝，同意才跑腳本，依結束碼處理，成功後接著跑 UPDATE-YAML.md。
+- `pstack/UPDATE-YAML.md`：照 `setup-pstack/SKILL.md` 用 large、medium、small 三種預算寫出 `pstack/models-high.yaml`、`models-med.yaml`、`models-low.yaml`。每個檔帶 `pstack_version`、`pstack_commit`、`setup_pstack_defaults` 三個版本欄位和 `orca_workers`。不會寫 `~/.claude/rules/pstack-models.md`。
 
-### 步驟 2：寫三個模型設定檔
+### 步驟 2：安裝 pstack（會問你）
 
-bot 照 `setup-pstack/SKILL.md` 和 Claude Code 對照文件，用 large、medium、small 三種預算各跑一次，寫成 `<home>/pstack/models-<層級>.yaml`。不會寫 `~/.claude/rules/pstack-models.md`。每個檔都帶 `pstack_version`、`pstack_commit`、`setup_pstack_defaults` 三個版本欄位，以及 `orca_workers`（該層在 Claude、Codex、Gemini 上用的 agent、模型、推理強度）。
+bot 照 `pstack/UPDATE-SKILLS.md` 做，裝之前一定先問你。
 
-### 步驟 3：寫 worker 技能
+### 步驟 3：寫模型設定檔
 
-bot 寫 `<home>/skills/poteto-worker/SKILL.md`，規定怎麼開 worker：
+三個 yaml 還沒齊的話，bot 照 `pstack/UPDATE-YAML.md` 寫。
 
-- 預設跑 `poteto-mode`，你點名其他技能就用那個；預設 high 層、預設 Claude，你可以指定 med、low，或 Codex、Gemini。
-- 開 worker 前檢查該層 yaml 的版本，對不上或不符合 setup-pstack 的規則就先重寫。
-- spec 第一行固定是 `Read <home>/skills/poteto-mode/worker.md before anything else.`，接著給 pstack 路徑、要跑的技能、該層 yaml 的路徑。pstack 的子代理（`poteto-agent`、`comment-sicko`）改成一般子代理，開頭先讀 `<home>/agents/<名稱>.md`。
-- 用 `orca orchestration worker-start --agent ... --model ... --effort ...` 啟動。worker 的 CLI 不認得某個模型時，改用該 CLI 的預設模型重開，並告訴你哪個模型被拒絕。
+### 步驟 4：寫 worker 技能
 
-### 步驟 4：試跑（會問你）
+bot 寫 `<home>/skills/poteto-worker/SKILL.md`：預設跑 `poteto-mode`、high 層、Claude；開 worker 前檢查 yaml，不符就照 UPDATE-YAML.md 重寫；spec 第一行固定讀 `worker.md`；用 `orca orchestration worker-start --agent ... --model ... --effort ...` 啟動，模型不被接受就改用 CLI 預設模型並告訴你。
 
-同意的話，bot 用 low 層在 Claude、Codex、Gemini 各開一個唯讀 worker，跑 `how` 技能解釋你指定的一個檔案，確認每個 worker 都先讀了 `worker.md` 和技能檔。
+### 步驟 5：試跑（會問你）
 
-### 步驟 5：替換 SOUL.md（最後一步）
+同意的話，bot 用 low 層在 Claude、Codex、Gemini 各開一個唯讀 worker，確認每個 worker 都先讀了 `worker.md` 和技能檔。
 
-bot 下載本 repo 的 [`SOUL.md`](./SOUL.md)，先讀過、確認開頭是 `# poteto mode`，再用它替換你建立 bot 時產生的 `SOUL.md`。下載的內容不對就保留舊檔並告訴你。最後告訴你 pstack 版本和 commit、三個 yaml 檔、已寫好的 `skills/poteto-worker/SKILL.md`、已替換的 `SOUL.md`，再給三個範例需求。
+### 步驟 6：替換 SOUL.md（最後一步）
+
+bot 下載本 repo 的 [`SOUL.md`](./SOUL.md)，先讀過、確認開頭是 `# poteto mode`，再替換你建立 bot 時產生的 `SOUL.md`。這份 SOUL.md 只規定三件事：每個 session 開始先讀並遵循 `skills/poteto-mode/SKILL.md`；你要求更新 pstack 時照 `pstack/UPDATE-SKILLS.md` 做；開 worker 前 yaml 不符就照 `pstack/UPDATE-YAML.md` 重寫。
 
 ## 已知狀況
 

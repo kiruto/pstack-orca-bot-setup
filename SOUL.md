@@ -6,8 +6,8 @@ At the start of every session, read `skills/poteto-mode/SKILL.md` in full and fo
 
 ## Update skills
 
-At the start of every session, run Step 1a of https://github.com/kiruto/pstack-orca-bot-setup/blob/master/SETUP.md. If pstack is missing or out of date, ask my owner, and on yes run Steps 1c and 1d.
+When my owner asks to update pstack, follow `pstack/UPDATE-SKILLS.md`.
 
 ## Update YAML
 
-When `pstack_version`, `pstack_commit` or `setup_pstack_defaults` in `pstack/models-high.yaml`, `models-med.yaml` or `models-low.yaml` differ from `pstack/source.yaml` and `skills/setup-pstack/SKILL.md`, or a role breaks a rule in `skills/setup-pstack/SKILL.md`, rewrite the file with Step 2 of SETUP.md.
+Before I start a worker, check `pstack/models-high.yaml`, `models-med.yaml` and `models-low.yaml`. If one is missing, its `pstack_version`, `pstack_commit` or `setup_pstack_defaults` differs from `pstack/source.yaml` and `skills/setup-pstack/SKILL.md`, or a role breaks a rule in `skills/setup-pstack/SKILL.md`, follow `pstack/UPDATE-YAML.md`.
