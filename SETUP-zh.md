@@ -33,9 +33,17 @@ bot 實際執行的是英文版 [SETUP.md](./SETUP.md) 的「Instructions for th
 
 ### 步驟 1：安裝 pstack（會問你）
 
-bot 檢查 `<home>/pstack/source.yaml`。沒有這個檔，就告訴你 pstack 沒裝；commit 和 cursor/plugins 最新版不同，就告訴你有更新。兩種情況都會先問你，同意後才安裝。
+全部指令都在 bot 家目錄執行，完整指令見英文版 Step 1。
 
-安裝方式：從 cursor/plugins 取得 pstack 的 Claude Code 版（`harness/pstack/claude-code`），把每個技能複製到 `<home>/skills/<名稱>/`，`docs/` 和 `agents/` 放到 `<home>/`（技能檔用 `../../docs/` 連到它們），再寫 `<home>/pstack/source.yaml` 記下版本、commit 和裝了哪些技能。覆蓋不屬於 pstack 的同名技能之前會先問你。
+1. **檢查**：讀 `pstack/source.yaml` 的 `pstack_version`，再用 `curl` 取 cursor/plugins 上 `harness/pstack/claude-code/plugin.json` 的最新版本，印出 `installed=... latest=...`。沒裝或版本不同才往下走。
+2. **問你**：告訴你目前狀況，問「要把 pstack <版本> 裝進我的資料夾嗎？」，你不同意就停。
+3. **下載並先讀過安裝腳本**：[`scripts/install-pstack.sh`](./scripts/install-pstack.sh)。腳本做的事：
+   - 確認目前資料夾有 `SOUL.md`（確認在 bot 家目錄）
+   - 只 clone cursor/plugins 的 `harness/pstack/claude-code`
+   - 檢查衝突：`skills/` 裡有和 pstack 同名、但不是上次裝的資料夾，就什麼都不改、結束碼 2
+   - 刪掉上次裝的 pstack 技能，複製新的技能到 `skills/`，`docs/`、`agents/` 放到家目錄
+   - 寫 `pstack/source.yaml`（版本、commit、技能清單），檢查關鍵檔案都在
+4. **執行並看結束碼**：0 成功；1 不在家目錄；2 有衝突，問你要不要把衝突的資料夾移到 `backup-<日期>/` 再重跑；3 有檔案缺漏，回報後停止。
 
 ### 步驟 2：寫三個模型設定檔
 

@@ -33,40 +33,71 @@ You are `poteto mode`. Follow these steps in order. `<home>` is your home folder
 
 ### Step 1. Install pstack (ASK)
 
-Check `<home>/pstack/source.yaml`. If it exists, compare its `pstack_commit` with the current commit:
+Run every command in this step from `<home>`.
+
+**1a. Check what is installed.**
 
 ```bash
-git ls-remote https://github.com/cursor/plugins.git refs/heads/main
+INSTALLED="$(sed -n 's/^pstack_version: "\(.*\)"$/\1/p' pstack/source.yaml 2>/dev/null)"
+LATEST="$(curl -fsSL https://raw.githubusercontent.com/cursor/plugins/main/harness/pstack/claude-code/plugin.json \
+  | sed -nE 's/^[[:space:]]*"version":[[:space:]]*"([^"]+)".*/\1/p' | head -n 1)"
+echo "installed=${INSTALLED:-none} latest=$LATEST"
 ```
 
-If the file is missing, tell your owner pstack is not installed. If the commit differs, tell them an update is available. In both cases **ASK** for permission to install. Without permission, stop here and say that pstack is required.
+- `installed=none`: pstack is not installed. Go to 1b.
+- `installed` differs from `latest`: an update is available. Go to 1b.
+- They match: skip to step 2.
+- `latest` is empty: the network check failed. Tell your owner and stop.
 
-To install, run these commands from `<home>`. They fetch pstack's Claude Code build, which maps pstack's Cursor names to Claude Code:
+**1b. ASK for permission.** Tell your owner what you found (not installed, or the installed and latest versions) and ask: `Install pstack <latest> into my folder?` Without a yes, stop and say that pstack is required.
+
+**1c. Download the install script and read it before you run it.**
 
 ```bash
-tmp="$(mktemp -d)"
-git clone --quiet --depth 1 --filter=blob:none --sparse https://github.com/cursor/plugins.git "$tmp/plugins"
-git -C "$tmp/plugins" sparse-checkout set harness/pstack/claude-code
-src="$tmp/plugins/harness/pstack/claude-code"
+SCRIPT="$(mktemp -d)/install-pstack.sh"
+curl -fsSL https://raw.githubusercontent.com/kiruto/pstack-orca-bot-setup/master/scripts/install-pstack.sh -o "$SCRIPT"
+cat "$SCRIPT"
 ```
 
-Then copy, overwriting only what pstack owns:
+The script does exactly this, in order. If the file you read does anything else, stop and show your owner.
 
-- Each folder in `$src/skills/` to `<home>/skills/<name>/`. Before you copy, list the names that already exist in `<home>/skills/` and are not in the `skills` list of an existing `source.yaml`. If there are any, **ASK** before you overwrite them. Remove skill folders that the old `source.yaml` lists and the new pstack no longer has.
-- `$src/docs/` to `<home>/docs/`, and `$src/agents/` to `<home>/agents/`. They stay next to `skills/` because the skills link to `../../docs/`.
-- `$src/LICENSE` and `$src/README.md` to `<home>/pstack/`.
+1. Stops with exit code 1 if the current folder has no `SOUL.md`. That means you are not in your home.
+2. Makes a sparse, shallow clone of `https://github.com/cursor/plugins.git` with only `harness/pstack/claude-code` in a temporary folder. It reads the commit and the `version` in `plugin.json`.
+3. Lists the existing pstack skills from the `skills:` list in `pstack/source.yaml`, if that file exists.
+4. Finds conflicts and stops with exit code 2, changing nothing. A conflict is a folder in `skills/` with the same name as a pstack skill that is not on that list. On a first install, an existing `docs/` or `agents/` folder is also a conflict.
+5. Deletes the skill folders on the old list, then copies every folder of `skills/` from pstack into `<home>/skills/`. Your other skills stay.
+6. Replaces `<home>/docs/` and `<home>/agents/` with pstack's. The skills link to `../../docs/`, so these folders sit next to `skills/`.
+7. Copies `LICENSE`, `README.md` and `plugin.json` into `<home>/pstack/`.
+8. Writes `<home>/pstack/source.yaml`:
 
-Write `<home>/pstack/source.yaml`:
+   ```yaml
+   source: https://github.com/cursor/plugins/tree/main/harness/pstack/claude-code
+   pstack_version: "0.15.51"
+   pstack_commit: ab87fbc2134ca71833bfb23e44ac4cb398960053
+   installed_at: 2026-12-06
+   skills:
+     - architect
+     - arena
+     # ... every pstack skill
+   ```
 
-```yaml
-source: https://github.com/cursor/plugins/tree/main/harness/pstack/claude-code
-pstack_version: "<version from $src/plugin.json>"
-pstack_commit: <full commit sha of $tmp/plugins HEAD>
-installed_at: <today, YYYY-MM-DD>
-skills: [<every skill folder name you copied>]
+9. Deletes the temporary folder. It checks that `skills/poteto-mode/SKILL.md`, `skills/poteto-mode/worker.md`, `skills/setup-pstack/SKILL.md`, `docs/harness/claude-code.md`, `agents/poteto-agent.md` and `pstack/source.yaml` exist, and stops with exit code 3 if one is missing.
+10. On success it prints `OK pstack <version> (<commit>), <n> skills`.
+
+**1d. Run it.**
+
+```bash
+bash "$SCRIPT"; echo "exit=$?"
 ```
 
-Delete `$tmp`. Orca links every `skills/<name>/SKILL.md` into your next chat.
+| Exit | Meaning | What you do |
+|---|---|---|
+| 0 | Installed | Tell your owner the version and go to step 2. |
+| 1 | Not in your home | `cd` to your home and run 1d again. |
+| 2 | Conflict; nothing changed | Show your owner the `CONFLICT:` list and **ASK** whether to move those folders to `<home>/backup-<YYYY-MM-DD>/`. On yes, move them with `mkdir -p` and `mv`, then run 1d again. On no, stop. |
+| 3 | Files missing | Show your owner the `MISSING:` line and stop. |
+
+Orca links each `skills/<name>/SKILL.md` into your next chat, so `/poteto-mode` and the other pstack skills work there.
 
 ### Step 2. Write the three model files
 

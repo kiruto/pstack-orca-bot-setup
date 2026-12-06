@@ -33,9 +33,17 @@ bot が実際に従うのは英語版 [SETUP.md](./SETUP.md) の「Instructions 
 
 ### ステップ 1：pstack のインストール（質問あり）
 
-bot は `<home>/pstack/source.yaml` を確認します。ファイルがなければ未インストール、commit が cursor/plugins の最新と違えば更新ありと伝えます。どちらの場合も、許可をもらってからインストールします。
+コマンドはすべて bot のホームで実行します。正確なコマンドは英語版の Step 1 にあります。
 
-方法：cursor/plugins から pstack の Claude Code 版（`harness/pstack/claude-code`）を取得し、各スキルを `<home>/skills/<名前>/` に、`docs/` と `agents/` を `<home>/` にコピーします（スキルは `../../docs/` でそれらを参照するため）。最後に `<home>/pstack/source.yaml` にバージョン、commit、入れたスキルの一覧を書きます。pstack 以外の同名スキルを上書きする前には確認します。
+1. **確認**：`pstack/source.yaml` の `pstack_version` と、cursor/plugins の `harness/pstack/claude-code/plugin.json` にある最新バージョンを `curl` で取得し、`installed=... latest=...` を表示します。未インストールかバージョン違いのときだけ先へ進みます。
+2. **質問**：状況を伝え、「pstack <バージョン> を私のフォルダにインストールしますか？」と聞きます。許可がなければ止まります。
+3. **インストールスクリプトをダウンロードし、先に読む**：[`scripts/install-pstack.sh`](./scripts/install-pstack.sh)。スクリプトの内容：
+   - 今のフォルダに `SOUL.md` があるか確認（bot のホームか確認）
+   - cursor/plugins の `harness/pstack/claude-code` だけを clone
+   - 衝突チェック：`skills/` に pstack と同名で前回のインストールにないフォルダがあれば、何も変えずに終了コード 2
+   - 前回の pstack スキルを消し、新しいスキルを `skills/` に、`docs/` と `agents/` をホームにコピー
+   - `pstack/source.yaml`（バージョン、commit、スキル一覧）を書き、主要ファイルがあるか確認
+4. **実行して終了コードを見る**：0 成功、1 ホームにいない、2 衝突あり（該当フォルダを `backup-<日付>/` に移してよいか聞いてから再実行）、3 ファイル不足（報告して停止）。
 
 ### ステップ 2：モデル設定ファイルを 3 つ書く
 
