@@ -155,11 +155,22 @@ Orca links each `skills/<name>/SKILL.md` into the next chat, so updated skills t
 ````markdown
 # Update the pstack model YAML
 
-Run from the bot home. Read `skills/setup-pstack/SKILL.md` and `docs/harness/claude-code.md` in full. Do steps 1, 2, 3(b), 4 and 5 of setup-pstack three times, once per tier, with these changes:
+Run from the bot home. Read `skills/setup-pstack/SKILL.md` and `docs/harness/claude-code.md` in full. Do steps 1, 2, 3(b), 3(c), 4 and 5 of setup-pstack three times, once per tier, with these changes:
 
 - Do not ask for a budget. Use `large` for high, `medium` for med, `small` for low.
 - Do not write `~/.claude/rules/pstack-models.md`. Write `pstack/models-<tier>.yaml` instead. Overwrite the whole file.
 - Write role values in the Claude Code form the adapter gives: `<model> <effort>`, such as `opus xhigh`. A Gemini panel seat becomes `inherit-parent`, as the adapter says.
+- In step 3(c), ask the owner which model each role uses. Option 1 is the default: the value step 3(b) gives, or the role's value in the existing file when there is one.
+
+Then ask the owner which model each tier's workers use, one question per tier and agent (nine in all). Option 1 is the default: the value in the table below, or the value in the existing file when there is one. Offer these options, then let the owner type another:
+
+| agent | model options | effort options |
+|---|---|---|
+| claude | `opus`, `fable`, `sonnet`, `haiku` | `low`, `medium`, `high`, `xhigh`, `max` |
+| codex | `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-luna` | `low`, `medium`, `high`, `xhigh`, `max` |
+| gemini | `gemini-4-neon`, `gemini-4-carbon`, `gemini-4-hydrogen` | `low`, `medium`, `high`, `xhigh` |
+
+Ask each as `<tier> <agent>: which model and effort?` with option 1 shown as `<model> <effort> (default)`. Write the answers into `orca_workers`.
 
 Each file has this shape:
 
@@ -180,7 +191,7 @@ roles:
   # one line per role from setup-pstack step 5; lists for panel roles
 ```
 
-`orca_workers` per tier:
+Default `orca_workers` per tier:
 
 | tier | claude | codex | gemini |
 |---|---|---|---|
@@ -193,7 +204,7 @@ roles:
 
 Follow `<home>/pstack/UPDATE-SKILLS.md`. It asks your owner before it installs anything, and on success it runs `<home>/pstack/UPDATE-YAML.md`.
 
-### Step 3. Write the model files
+### Step 3. Write the model files (ASK)
 
 If `<home>/pstack/models-high.yaml`, `models-med.yaml` and `models-low.yaml` do not all exist yet, follow `<home>/pstack/UPDATE-YAML.md`.
 

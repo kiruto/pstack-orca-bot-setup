@@ -37,7 +37,7 @@ bot 依英文版的完整內容，在自己家目錄寫出三個檔案。SOUL.md
 
 - `pstack/install-pstack.sh`：安裝和更新 pstack 的腳本。只 clone cursor/plugins 的 `harness/pstack/claude-code`，檢查衝突（`skills/` 裡有和 pstack 同名、但不是上次裝的資料夾就什麼都不改、結束碼 2），刪掉上次的 pstack 技能，複製新的技能到 `skills/`，`docs/`、`agents/` 放到家目錄，寫 `pstack/source.yaml`（版本、commit、技能清單），最後檢查關鍵檔案。
 - `pstack/UPDATE-SKILLS.md`：更新步驟。先比對本機和最新的 pstack 版本，問你要不要裝，同意才跑腳本，依結束碼處理，成功後接著跑 UPDATE-YAML.md。
-- `pstack/UPDATE-YAML.md`：照 `setup-pstack/SKILL.md` 用 large、medium、small 三種預算寫出 `pstack/models-high.yaml`、`models-med.yaml`、`models-low.yaml`。每個檔帶 `pstack_version`、`pstack_commit`、`setup_pstack_defaults` 三個版本欄位和 `orca_workers`。不會寫 `~/.claude/rules/pstack-models.md`。
+- `pstack/UPDATE-YAML.md`：照 `setup-pstack/SKILL.md` 用 large、medium、small 三種預算寫出 `pstack/models-high.yaml`、`models-med.yaml`、`models-low.yaml`。寫之前會問你：每個角色用哪個模型（照 setup-pstack 步驟 3(c)），以及每一層的 Claude、Codex、Gemini worker 各用哪個模型和推理強度（共九題）。每題第一個選項是預設值：已有 yaml 時用檔案裡的值，否則用表裡的值。每個檔帶 `pstack_version`、`pstack_commit`、`setup_pstack_defaults` 三個版本欄位和 `orca_workers`。不會寫 `~/.claude/rules/pstack-models.md`。
 
 ### 步驟 2：安裝 pstack（會問你）
 

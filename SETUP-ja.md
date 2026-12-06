@@ -37,7 +37,7 @@ bot は英語版の全文どおりに、自分のホームに 3 つのファイ�
 
 - `pstack/install-pstack.sh`：pstack のインストール・更新スクリプト。cursor/plugins の `harness/pstack/claude-code` だけを clone し、衝突を確認（`skills/` に pstack と同名で前回入れていないフォルダがあれば何も変えずに終了コード 2）、前回の pstack スキルを消して新しいスキルを `skills/` に、`docs/` と `agents/` をホームにコピーし、`pstack/source.yaml`（バージョン、commit、スキル一覧）を書いて主要ファイルを確認します。
 - `pstack/UPDATE-SKILLS.md`：更新手順。ローカルと最新の pstack のバージョンを比べ、インストールしてよいか聞き、許可があればスクリプトを実行し、終了コードに応じて対応し、成功したら UPDATE-YAML.md に進みます。
-- `pstack/UPDATE-YAML.md`：`setup-pstack/SKILL.md` に従い、large・medium・small の予算で `pstack/models-high.yaml`、`models-med.yaml`、`models-low.yaml` を書きます。各ファイルに `pstack_version`、`pstack_commit`、`setup_pstack_defaults` と `orca_workers` を入れます。`~/.claude/rules/pstack-models.md` は書きません。
+- `pstack/UPDATE-YAML.md`：`setup-pstack/SKILL.md` に従い、large・medium・small の予算で `pstack/models-high.yaml`、`models-med.yaml`、`models-low.yaml` を書きます。書く前に質問します：各役割のモデル（setup-pstack の手順 3(c)）と、各段階の Claude・Codex・Gemini worker のモデルと推論の強さ（全 9 問）。各質問の最初の選択肢が既定値です。既存の yaml があればその値、なければ表の値です。各ファイルに `pstack_version`、`pstack_commit`、`setup_pstack_defaults` と `orca_workers` を入れます。`~/.claude/rules/pstack-models.md` は書きません。
 
 ### ステップ 2：pstack のインストール（質問あり）
 
