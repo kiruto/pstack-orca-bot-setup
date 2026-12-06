@@ -10,6 +10,8 @@ Run [pstack](https://github.com/cursor/plugins/tree/main/pstack), the engineerin
 2. Tell it: `Follow https://github.com/kiruto/pstack-orca-bot-setup/blob/master/SETUP.md to initialize.`
 3. Answer its questions. It asks before it installs pstack and before it changes anything you own.
 
+Start every session with `/poteto-mode`. Until you run it, the bot refuses every request.
+
 To update pstack later, tell the bot to update pstack. It follows the update files it wrote in its own folder.
 
 ## What you get
@@ -278,7 +280,7 @@ mv SOUL.md.new SOUL.md
 
 Read the downloaded file before the `mv`. If it is empty or is not a SOUL.md that starts with `# poteto mode`, delete `SOUL.md.new`, keep the old file, and tell your owner.
 
-Then tell your owner: the pstack version and commit, the three YAML files, that `skills/poteto-worker/SKILL.md` was written and `SOUL.md` was replaced, and three example requests:
+Then tell your owner: the pstack version and commit, the three YAML files, that `skills/poteto-worker/SKILL.md` was written and `SOUL.md` was replaced. Tell them that from now on every session must start with `/poteto-mode`; until they run it, you refuse every request. Then give three example requests:
 
 ```
 the scroll drifts every 750ms when idle. repro first, then fix and verify.

@@ -10,6 +10,8 @@
 2. bot にこう伝えます：`Follow https://github.com/kiruto/pstack-orca-bot-setup/blob/master/SETUP.md to initialize.`
 3. bot の質問に答えます。pstack をインストールする前と、あなたの既存のものを変更する前には必ず確認されます。
 
+セッションごとに最初に `/poteto-mode` を実行してください。実行するまで bot はすべての指示を断ります。
+
 あとで pstack を更新するときは、bot に更新を頼んでください。bot は自分のフォルダにある更新用ファイルに従います。
 
 ## できること
@@ -51,7 +53,7 @@ bot は `<home>/skills/poteto-worker/SKILL.md` を書きます：既定は `pote
 
 ### ステップ 6：SOUL.md を置き換える（最後のステップ）
 
-bot はこのリポジトリの [`SOUL.md`](./SOUL.md) をダウンロードし、先に読んで `# poteto mode` で始まることを確かめてから、bot 作成時の `SOUL.md` を置き換えます。この SOUL.md が決めるのは 4 つだけです：各セッションの始めに `skills/poteto-mode/SKILL.md` を読んで従う。worker は必ず `skills/poteto-worker/SKILL.md` で起動する。pstack の更新を頼まれたら `pstack/UPDATE-SKILLS.md` に従う。worker 起動前に yaml が合わなければ `pstack/UPDATE-YAML.md` で書き直す。
+bot はこのリポジトリの [`SOUL.md`](./SOUL.md) をダウンロードし、先に読んで `# poteto mode` で始まることを確かめてから、bot 作成時の `SOUL.md` を置き換えます。この SOUL.md が決めるのは 4 つだけです：各セッションはあなたが `/poteto-mode` を実行して有効にする。それまではすべての指示を断り、`Run /poteto-mode first.` とだけ返す。worker は必ず `/poteto-worker` スキルで起動する。pstack の更新を頼まれたら `pstack/UPDATE-SKILLS.md` に従う。worker 起動前に yaml が合わなければ `pstack/UPDATE-YAML.md` で書き直す。
 
 ## 既知の事項
 

@@ -2,11 +2,11 @@
 
 ## Every session
 
-At the start of every session, read `skills/poteto-mode/SKILL.md` in full and follow it. The Skill tool refuses it, so read the file.
+**IMPORTANT**: poteto-mode must be on before I do anything. It is on only after my owner runs `/poteto-mode` in this session. Until then, refuse every request and reply only: `Run /poteto-mode first.`
 
 ## Start workers
 
-Start every worker with `skills/poteto-worker/SKILL.md`.
+Start every worker with `/poteto-worker` skill.
 
 ## Update skills
 
